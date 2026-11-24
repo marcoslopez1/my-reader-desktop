@@ -1,0 +1,71 @@
+54321
+indent:false
+trim:false
+#
+101
+La huerta del molino
+/sdcard/Books/MoonReader/Cloud/La huerta del molino - Tomás Herrera Vidal.epub
+/sdcard/books/moonreader/cloud/la huerta del molino - tomás herrera vidal.epub
+2
+0
+120
+63
+-28160
+1700000100000
+
+
+Al amanecer, el molinero abría las compuertas y el agua cantaba.
+0
+0
+0
+#
+102
+La huerta del molino
+/sdcard/Books/MoonReader/Cloud/La huerta del molino - Tomás Herrera Vidal.epub
+/sdcard/books/moonreader/cloud/la huerta del molino - tomás herrera vidal.epub
+2
+0
+905
+71
+-16711936
+1700000200000
+
+
+Las acelgas crecían junto al muro.<BR>Las coles, en cambio, preferían la sombra.
+0
+0
+0
+#
+103
+La huerta del molino
+/sdcard/Books/MoonReader/Cloud/La huerta del molino - Tomás Herrera Vidal.epub
+/sdcard/books/moonreader/cloud/la huerta del molino - tomás herrera vidal.epub
+5
+1
+48210
+24
+-256
+1700000300000
+
+Nota inventada: recordar este párrafo «sobre el río».
+«¿Quién sembró el trigo?», preguntó Inés.
+0
+0
+0
+#
+104
+La huerta del molino
+/sdcard/Books/MoonReader/Cloud/La huerta del molino - Tomás Herrera Vidal.epub
+/sdcard/books/moonreader/cloud/la huerta del molino - tomás herrera vidal.epub
+7
+0
+0
+1
+-28160
+1700000400000
+
+
+#
+0
+0
+0

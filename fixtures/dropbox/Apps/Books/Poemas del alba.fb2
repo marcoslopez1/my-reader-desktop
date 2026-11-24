@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>poetry</genre><author><first-name>Ana</first-name><last-name>Prueba</last-name></author><book-title>Poemas del alba</book-title><lang>es</lang></title-info></description><body><section><title><p>Uno</p></title><p>Texto inventado para pruebas.</p></section></body></FictionBook>

@@ -1,0 +1,13 @@
+# CLAUDE.md
+
+App de escritorio para Windows que lee ebooks desde Dropbox y sincroniza posición, highlights,
+notas y bookmarks con Moon+ Reader Pro en Android.
+
+- El formato de los ficheros de sincronización de Moon+ está en `docs/moonplus-sync-format.md`.
+  Léelo antes de tocar código de sincronización y actualízalo si descubres algo nuevo.
+- Nunca escribas en la carpeta real `/Apps/Books/.Moon+/` del usuario sin una copia de
+  seguridad previa y sin su confirmación. Prueba primero con un libro de prueba.
+- No subas al repo ficheros reales del usuario (`.po`, `.an`, `books.sync`, backups `.mrpro`):
+  contienen sus datos personales. Para tests, usa ficheros de ejemplo inventados en `fixtures/`.
+- Los secretos de Dropbox (tokens, app key si se decide no publicarla) van en `.env`, nunca en el repo.
+- Idioma de la interfaz y la documentación: español.

@@ -1,0 +1,48 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+out/
+release/
+src-tauri/target/
+*.log
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Datos reales de Moon+ Reader (privados, no subir)
+samples/
+*.po
+*.an
+*.mrpro
+books.sync
+books.id
+books.sorts
+covers.id
+
+# Ebooks
+*.epub
+*.mobi
+*.azw3
+*.fb2
+*.pdf
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
+
+# Resultados de tests
+test-results/
+playwright-report/
+
+# Fixtures inventados para tests (sin datos reales): sí se suben
+!fixtures/**
+
+# Modo local de pruebas (copia de samples/, datos privados)
+.local-dropbox/
