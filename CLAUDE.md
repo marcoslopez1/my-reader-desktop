@@ -9,5 +9,6 @@ notas y bookmarks con Moon+ Reader Pro en Android.
   seguridad previa y sin su confirmación. Prueba primero con un libro de prueba.
 - No subas al repo ficheros reales del usuario (`.po`, `.an`, `books.sync`, backups `.mrpro`):
   contienen sus datos personales. Para tests, usa ficheros de ejemplo inventados en `fixtures/`.
-- Los secretos de Dropbox (tokens, app key si se decide no publicarla) van en `.env`, nunca en el repo.
+- Los secretos de Dropbox (tokens de usuario, App secret) van en `.env`, nunca en el repo. La App key
+  es pública (PKCE) y se decidió publicarla: está en `src/main/config.ts`.
 - Idioma de la interfaz y la documentación: español.

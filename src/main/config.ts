@@ -1,14 +1,16 @@
 /**
  * Configuración del proceso principal.
  *
- * DROPBOX_APP_KEY: electron-vite la lee de `.env` al compilar (en `npm run dev` y en
- * `npm run build`) y la sustituye en `import.meta.env.DROPBOX_APP_KEY` gracias a `envPrefix`
- * en electron.vite.config.ts. Así la app empaquetada no necesita `.env`.
- * La App key de una app PKCE es pública (va en la URL de autorización), por eso puede ir
- * dentro del ejecutable. El App secret NO se usa en ningún sitio.
+ * App key de Dropbox: identifica a *la aplicación* ante Dropbox (cada usuario inicia sesión con su
+ * propia cuenta en el navegador, como en Moon+). En una app PKCE es pública por diseño: va en la
+ * URL de autorización y el App secret NO se usa en ningún sitio. Por eso está en el código
+ * (`DEFAULT_DROPBOX_APP_KEY`) y no hace falta configurar nada para compilar.
  *
- * Una variable de entorno DROPBOX_APP_KEY en tiempo de ejecución tiene prioridad (útil para
- * probar con otra app de Dropbox sin recompilar).
+ * Para usar otra app de Dropbox, por orden de prioridad:
+ *  1. variable de entorno DROPBOX_APP_KEY al ejecutar;
+ *  2. DROPBOX_APP_KEY en `.env` o en el entorno al compilar (`import.meta.env`, vía `envPrefix`
+ *     en electron.vite.config.ts);
+ *  3. `DEFAULT_DROPBOX_APP_KEY`.
  */
 
 /** Puerto del redirect de OAuth: `http://127.0.0.1:53682/callback` (registrado en Dropbox). */
@@ -19,9 +21,13 @@ export const OAUTH_REDIRECT_PATH = '/callback'
 export const BOOKS_FOLDER = '/Apps/Books'
 export const MOON_FOLDER = `${BOOKS_FOLDER}/.Moon+`
 export const MOON_CACHE_FOLDER = `${MOON_FOLDER}/Cache`
+export const MOON_BACKUP_FOLDER = `${MOON_FOLDER}/Backup`
 export const BOOKS_SYNC_PATH = `${MOON_FOLDER}/books.sync`
 
 export const BOOK_EXTENSIONS = ['epub', 'mobi', 'azw3', 'azw', 'fb2', 'fbz', 'cbz', 'pdf']
+
+/** App key pública de la app "My Reader" en el Dropbox App Console (ver arriba). */
+export const DEFAULT_DROPBOX_APP_KEY = 'czuvqz1tljoldsp'
 
 function buildTimeAppKey(): string | undefined {
   try {
@@ -31,9 +37,9 @@ function buildTimeAppKey(): string | undefined {
   }
 }
 
-/** Devuelve la App key de Dropbox, o `undefined` si no está configurada. Nunca la registres en logs. */
+/** App key de Dropbox que usará la app (ver prioridades arriba). */
 export function getDropboxAppKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const key = env.DROPBOX_APP_KEY?.trim() || buildTimeAppKey()?.trim()
+  const key = env.DROPBOX_APP_KEY?.trim() || buildTimeAppKey()?.trim() || DEFAULT_DROPBOX_APP_KEY
   return key ? key : undefined
 }
 

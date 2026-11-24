@@ -38,7 +38,7 @@ En desarrollo. Plan y fases en [docs/plan.md](docs/plan.md); formato de sincroni
 
 - Node.js 22+
 - Una app registrada en el [Dropbox App Console](https://www.dropbox.com/developers/apps)
-  (acceso "Full Dropbox"; la clave va en `.env`, ver `.env.example`)
+  solo si quieres usar tu propia app de Dropbox: la App key pública de My Reader ya va en el código
 
 ## Comandos
 
@@ -58,5 +58,3 @@ En desarrollo. Plan y fases en [docs/plan.md](docs/plan.md); formato de sincroni
 1. Sube la versión en `package.json` (p. ej. `0.2.0`) y haz commit.
 2. Crea y sube la etiqueta: `git tag v0.2.0` y `git push origin v0.2.0`.
 3. GitHub Actions (`.github/workflows/release.yml`) pasa las pruebas, empaqueta, prueba el ejecutable y publica la Release con los dos `.exe`.
-
-Requiere el secreto `DROPBOX_APP_KEY` en el repositorio (Settings → Secrets and variables → Actions).

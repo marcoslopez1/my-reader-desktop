@@ -21,18 +21,6 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # La App key de Dropbox (pública en una app PKCE, pero no se guarda en el repo) viene del
-      # secreto DROPBOX_APP_KEY del repositorio: Settings → Secrets and variables → Actions.
-      - name: Comprobar la App key de Dropbox
-        shell: bash
-        env:
-          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-        run: |
-          if [ -z "$DROPBOX_APP_KEY" ]; then
-            echo "::error::Falta el secreto DROPBOX_APP_KEY: sin él la app no podría conectar con Dropbox."
-            exit 1
-          fi
-
       - name: Comprobar que la versión coincide con la etiqueta
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -46,9 +34,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+      # La App key de Dropbox va en el código (src/main/config.ts): no hace falta ningún secreto.
       - name: Empaquetar
-        env:
-          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
         run: npm run dist
 
       - name: Prueba de humo del ejecutable
