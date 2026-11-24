@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SearchExcerpt, View } from 'foliate-js/view.js'
 import { SidePanel } from '../components/SidePanel'
+import { useI18n } from '../i18n/i18n'
 
 interface Group {
   label: string
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function SearchPanel({ view, onSelect, onClose }: Props) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [groups, setGroups] = useState<Group[]>([])
   const [progress, setProgress] = useState<number | null>(null)
@@ -58,7 +60,7 @@ export function SearchPanel({ view, onSelect, onClose }: Props) {
   const total = groups.reduce((n, g) => n + g.items.length, 0)
 
   return (
-    <SidePanel title="Buscar en el libro" onClose={onClose} testId="panel-buscar">
+    <SidePanel title={t.search.title} onClose={onClose} testId="panel-buscar">
       <form
         className="search-form"
         onSubmit={(e) => {
@@ -69,38 +71,37 @@ export function SearchPanel({ view, onSelect, onClose }: Props) {
         <input
           ref={inputRef}
           type="search"
-          placeholder="Palabra o frase…"
+          placeholder={t.search.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Texto a buscar"
+          aria-label={t.search.label}
           data-testid="search-input"
         />
         <button type="submit" className="btn" disabled={!query.trim()}>
-          Buscar
+          {t.search.submit}
         </button>
       </form>
       <div className="search-options">
         <label>
-          <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Mayúsculas
+          <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> {t.search.matchCase}
         </label>
         <label>
-          <input type="checkbox" checked={wholeWords} onChange={(e) => setWholeWords(e.target.checked)} /> Palabras
-          completas
+          <input type="checkbox" checked={wholeWords} onChange={(e) => setWholeWords(e.target.checked)} /> {t.search.wholeWords}
         </label>
       </div>
       {progress != null && (
         <p className="muted" aria-live="polite">
-          Buscando… {Math.round(progress * 100)} %
+          {t.search.searching(Math.round(progress * 100))}
         </p>
       )}
       {progress == null && searched && (
         <p className="muted" aria-live="polite" data-testid="search-summary">
-          {total === 0 ? `No se ha encontrado «${searched}».` : `${total} ${total === 1 ? 'resultado' : 'resultados'}`}
+          {total === 0 ? t.search.notFound(searched) : t.search.results(total)}
         </p>
       )}
       {groups.map((g, gi) => (
         <section key={gi} className="search-group">
-          <h3>{g.label || 'Sin capítulo'}</h3>
+          <h3>{g.label || t.search.noChapter}</h3>
           <ul>
             {g.items.map((it) => (
               <li key={it.cfi}>

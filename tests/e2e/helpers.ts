@@ -21,7 +21,8 @@ export async function launchApp(
 ): Promise<ElectronApplication> {
   const userDataDir = opts.userDataDir ?? makeUserDataDir()
   return electron.launch({
-    args: [resolve(import.meta.dirname, '../../out/main/index.js'), `--user-data-dir=${userDataDir}`],
+    // Idioma fijo: la interfaz sigue al del sistema la primera vez (ver i18n.tsx).
+    args: [resolve(import.meta.dirname, '../../out/main/index.js'), `--user-data-dir=${userDataDir}`, '--lang=es-ES'],
     env: { ...process.env, NODE_ENV: 'test', ...env } as Record<string, string>,
   })
 }

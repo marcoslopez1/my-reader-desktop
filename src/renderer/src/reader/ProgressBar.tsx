@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../i18n/i18n'
 
 interface Props {
   fraction: number
@@ -7,10 +8,13 @@ interface Props {
   onJump(fraction: number): void
 }
 
-const pct = (f: number) => `${(Math.round(f * 1000) / 10).toLocaleString('es', { minimumFractionDigits: 1 })} %`
+/** Porcentaje con un decimal, en el formato del idioma (`47,6 %` / `47.6%`). */
+const pct = (f: number, locale: string) =>
+  `${(Math.round(f * 1000) / 10).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${locale === 'es' ? ' %' : '%'}`
 
 /** Barra inferior: capítulo, porcentaje y deslizador para saltar. */
 export function ProgressBar({ fraction, chapter, sectionFractions, onJump }: Props) {
+  const { t, locale } = useI18n()
   const [draft, setDraft] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const sliderRef = useRef<HTMLInputElement>(null)
@@ -44,8 +48,8 @@ export function ProgressBar({ fraction, chapter, sectionFractions, onJump }: Pro
         step={1}
         value={Math.round(shown * 1000)}
         onChange={(e) => setDraft(Number(e.target.value) / 1000)}
-        aria-label="Progreso del libro"
-        aria-valuetext={pct(shown)}
+        aria-label={t.reader.progress}
+        aria-valuetext={pct(shown, locale)}
         list="section-ticks"
         data-testid="progress-slider"
       />
@@ -71,7 +75,7 @@ export function ProgressBar({ fraction, chapter, sectionFractions, onJump }: Pro
             max={100}
             step={0.1}
             defaultValue={Math.round(fraction * 1000) / 10}
-            aria-label="Ir al porcentaje"
+            aria-label={t.reader.goToPercent}
             autoFocus
             onBlur={() => setEditing(false)}
             onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
@@ -82,10 +86,10 @@ export function ProgressBar({ fraction, chapter, sectionFractions, onJump }: Pro
         <button
           className="progress-bar__pct"
           onClick={() => setEditing(true)}
-          title="Ir a un porcentaje"
+          title={t.reader.goToPercentHint}
           data-testid="progress-percent"
         >
-          {pct(shown)}
+          {pct(shown, locale)}
         </button>
       )}
     </footer>

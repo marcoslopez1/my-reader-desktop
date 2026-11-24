@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../../i18n/i18n'
 
 interface Props {
   quote: string
@@ -9,6 +10,7 @@ interface Props {
 
 /** Diálogo modal para escribir o editar la nota de un subrayado. */
 export function NoteDialog({ quote, initialNote, onSave, onCancel }: Props) {
+  const { t } = useI18n()
   const [note, setNote] = useState(initialNote)
   const ref = useRef<HTMLTextAreaElement>(null)
   useEffect(() => ref.current?.focus(), [])
@@ -18,19 +20,19 @@ export function NoteDialog({ quote, initialNote, onSave, onCancel }: Props) {
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Nota"
+        aria-label={t.common.note}
         onMouseDown={(e) => e.stopPropagation()}
         data-testid="note-dialog"
       >
-        <h2>Nota</h2>
+        <h2>{t.common.note}</h2>
         <blockquote className="modal__quote">{quote}</blockquote>
         <textarea
           ref={ref}
           value={note}
           rows={6}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Escribe tu nota…"
-          aria-label="Texto de la nota"
+          placeholder={t.noteDialog.placeholder}
+          aria-label={t.noteDialog.label}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSave(note)
             if (e.key === 'Escape') onCancel()
@@ -39,10 +41,10 @@ export function NoteDialog({ quote, initialNote, onSave, onCancel }: Props) {
         />
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>
-            Cancelar
+            {t.common.cancel}
           </button>
           <button className="btn btn--primary" onClick={() => onSave(note)} data-testid="note-save">
-            Guardar
+            {t.common.save}
           </button>
         </div>
       </div>

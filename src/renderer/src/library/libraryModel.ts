@@ -22,12 +22,8 @@ export interface LibraryItem {
 
 export type SortKey = 'recientes' | 'titulo' | 'autor' | 'progreso'
 
-export const SORT_LABELS: Record<SortKey, string> = {
-  recientes: 'Recientes',
-  titulo: 'Título',
-  autor: 'Autor',
-  progreso: 'Progreso',
-}
+/** Órdenes posibles (los nombres visibles están en `i18n/messages.ts`). */
+export const SORT_KEYS: readonly SortKey[] = ['recientes', 'titulo', 'autor', 'progreso']
 
 export interface LibraryQuery {
   text: string

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fold } from '../library/libraryModel'
+import { useI18n } from '../i18n/i18n'
+import type { Messages } from '../i18n/messages'
 import { readJSON, writeJSON } from '../lib/storage'
 import { argbToCss } from '../reader/annotations/colors'
 import {
@@ -38,15 +40,10 @@ interface Prefs {
 }
 const PREFS_KEY = 'highlights-prefs'
 
-const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium' })
-const dateTimeFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' })
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-function countsLabel(b: HighlightBook): string {
-  const parts = [plural(b.counts.highlights, 'subrayado', 'subrayados')]
-  if (b.counts.notes) parts.push(plural(b.counts.notes, 'nota', 'notas'))
-  if (b.counts.bookmarks) parts.push(plural(b.counts.bookmarks, 'marcador', 'marcadores'))
+function countsLabel(b: HighlightBook, t: Messages): string {
+  const parts = [t.highlights.highlights(b.counts.highlights)]
+  if (b.counts.notes) parts.push(t.highlights.notes(b.counts.notes))
+  if (b.counts.bookmarks) parts.push(t.highlights.bookmarks(b.counts.bookmarks))
   return parts.join(' · ')
 }
 
@@ -85,6 +82,8 @@ export function markMatches(text: string, query: string): ReactNode {
 
 export function HighlightsView(props: Props) {
   const { books, refreshing } = props
+  const { t, locale } = useI18n()
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
   const [prefs, setPrefsState] = useState<Prefs>(() => ({ bookSort: 'recientes', quoteSort: 'libro', ...readJSON<Partial<Prefs>>(PREFS_KEY, {}) }))
   const setPrefs = (p: Partial<Prefs>) =>
     setPrefsState((prev) => {
@@ -115,7 +114,7 @@ export function HighlightsView(props: Props) {
     void navigator.clipboard
       ?.writeText(text)
       .then(() => setCopied(what))
-      .catch(() => setCopied('No se ha podido copiar'))
+      .catch(() => setCopied(t.highlights.copyFailed))
   }
 
   const total = books?.reduce((n, b) => n + b.quotes.length, 0) ?? 0
@@ -128,15 +127,15 @@ export function HighlightsView(props: Props) {
       aria-labelledby="tab-subrayados"
       data-testid="highlights"
     >
-      <aside className="highlights__books" aria-label="Libros con subrayados">
+      <aside className="highlights__books" aria-label={t.highlights.booksWithHighlights}>
         <div className="highlights__books-head">
           <input
             type="search"
             className="input"
-            placeholder="Buscar en títulos, citas y notas…"
+            placeholder={t.highlights.search}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar en los subrayados"
+            aria-label={t.highlights.searchLabel}
             data-testid="highlights-search"
           />
           <div className="highlights__books-tools">
@@ -144,23 +143,23 @@ export function HighlightsView(props: Props) {
               className="input input--small"
               value={prefs.bookSort}
               onChange={(e) => setPrefs({ bookSort: e.target.value as BookSort })}
-              aria-label="Ordenar libros"
+              aria-label={t.highlights.sortBooks}
             >
-              {(Object.keys(BOOK_SORTS) as BookSort[]).map((k) => (
+              {BOOK_SORTS.map((k) => (
                 <option key={k} value={k}>
-                  {BOOK_SORTS[k]}
+                  {t.highlights.bookSort[k]}
                 </option>
               ))}
             </select>
             <span className="muted highlights__total">
-              {books ? `${plural(books.length, 'libro', 'libros')} · ${plural(total, 'anotación', 'anotaciones')}` : ''}
+              {books ? `${t.highlights.books(books.length)} · ${t.highlights.annotations(total)}` : ''}
             </span>
             <button
               className="icon-btn"
               onClick={props.onRefresh}
               disabled={refreshing}
-              title="Volver a leer los subrayados de Moon+"
-              aria-label="Actualizar"
+              title={t.highlights.refreshHint}
+              aria-label={t.common.refresh}
               data-testid="highlights-refresh"
             >
               <span className={refreshing ? 'spin' : ''} aria-hidden>
@@ -177,13 +176,13 @@ export function HighlightsView(props: Props) {
         )}
 
         {books === null ? (
-          <p className="empty highlights__pad">Cargando subrayados…</p>
+          <p className="empty highlights__pad">{t.highlights.loading}</p>
         ) : books.length === 0 ? null : visibleBooks.length === 0 ? (
           <p className="empty highlights__pad" data-testid="highlights-no-results">
-            Nada coincide con «{search.trim()}».
+            {t.highlights.noMatch(search.trim())}
           </p>
         ) : (
-          <ul className="hl-book-list" role="listbox" aria-label="Libros">
+          <ul className="hl-book-list" role="listbox" aria-label={t.highlights.booksList}>
             {visibleBooks.map((b) => (
               <li key={b.key}>
                 <button
@@ -203,12 +202,12 @@ export function HighlightsView(props: Props) {
                     <span className="hl-book__title">{b.title}</span>
                     {b.author && <span className="hl-book__author">{b.author}</span>}
                     <span className="hl-book__meta">
-                      {countsLabel(b)}
+                      {countsLabel(b, t)}
                       <span aria-hidden> · </span>
                       {dateFmt.format(b.lastAt)}
                     </span>
                   </span>
-                  <span className="hl-book__count" aria-label={plural(b.quotes.length, 'anotación', 'anotaciones')}>
+                  <span className="hl-book__count" aria-label={t.highlights.annotations(b.quotes.length)}>
                     {b.quotes.length}
                   </span>
                 </button>
@@ -218,21 +217,18 @@ export function HighlightsView(props: Props) {
         )}
       </aside>
 
-      <section className="highlights__detail" aria-label={selected ? `Anotaciones de ${selected.title}` : 'Anotaciones'}>
+      <section className="highlights__detail" aria-label={selected ? t.highlights.annotationsOf(selected.title) : t.highlights.annotationsTitle}>
         {books !== null && books.length === 0 ? (
           <div className="empty empty--big" data-testid="highlights-empty">
             <p className="empty__icon" aria-hidden>
               ❝
             </p>
-            <p>Aún no hay subrayados.</p>
-            <p className="muted">
-              Aquí se reúnen los subrayados, notas y marcadores de todos tus libros: los que haces en Moon+ Reader
-              (sincronizados por Dropbox) y los que haces en este PC.
-            </p>
+            <p>{t.highlights.empty}</p>
+            <p className="muted">{t.highlights.emptyHint}</p>
             {props.signedOut && (
               <p className="empty__actions">
                 <button className="btn btn--primary" onClick={props.onSignIn}>
-                  Conectar con Dropbox
+                  {t.common.connectDropbox}
                 </button>
               </p>
             )}
@@ -241,7 +237,7 @@ export function HighlightsView(props: Props) {
           <>
             <header className="hl-detail__head">
               <button className="link-btn hl-detail__back" onClick={() => setShowDetail(false)}>
-                ← Libros
+                {t.highlights.back}
               </button>
               <div className="hl-detail__book">
                 <span className="hl-detail__cover" aria-hidden>
@@ -250,24 +246,29 @@ export function HighlightsView(props: Props) {
                 <div className="hl-detail__info">
                   <h2 data-testid="hl-detail-title">{selected.title}</h2>
                   {selected.author && <p className="muted">{selected.author}</p>}
-                  <p className="hl-detail__counts">{countsLabel(selected)}</p>
+                  <p className="hl-detail__counts">{countsLabel(selected, t)}</p>
                 </div>
                 <div className="hl-detail__actions">
                   <button className="btn btn--primary" onClick={() => props.onOpenBook(selected)} data-testid="hl-open-book">
-                    Abrir libro
+                    {t.highlights.openBook}
                   </button>
                   <button
                     className="btn"
-                    onClick={() => copy(bookToMarkdown(selected, quotes), `${plural(quotes.length, 'cita copiada', 'citas copiadas')} en Markdown`)}
+                    onClick={() =>
+                      copy(
+                        bookToMarkdown(selected, quotes, { locale, note: t.highlights.noteLabel, bookmark: t.common.bookmark }),
+                        t.highlights.copiedMarkdown(quotes.length),
+                      )
+                    }
                     disabled={quotes.length === 0}
-                    title="Copia las citas visibles en formato Markdown"
+                    title={t.highlights.copyAllHint}
                   >
-                    Copiar todo
+                    {t.highlights.copyAll}
                   </button>
                 </div>
               </div>
               <div className="hl-detail__tools">
-                <div className="segmented" role="group" aria-label="Filtrar">
+                <div className="segmented" role="group" aria-label={t.highlights.filter}>
                   {(Object.keys(QUOTE_FILTERS) as QuoteFilter[]).map((f) => (
                     <button
                       key={f}
@@ -275,7 +276,7 @@ export function HighlightsView(props: Props) {
                       aria-pressed={filter === f}
                       onClick={() => setFilter(f)}
                     >
-                      {QUOTE_FILTERS[f].label} ({selected.quotes.filter(QUOTE_FILTERS[f].test).length})
+                      {t.highlights.filters[f]} ({selected.quotes.filter(QUOTE_FILTERS[f].test).length})
                     </button>
                   ))}
                 </div>
@@ -283,11 +284,11 @@ export function HighlightsView(props: Props) {
                   className="input input--small"
                   value={prefs.quoteSort}
                   onChange={(e) => setPrefs({ quoteSort: e.target.value as QuoteSort })}
-                  aria-label="Ordenar citas"
+                  aria-label={t.highlights.sortQuotes}
                 >
-                  {(Object.keys(QUOTE_SORTS) as QuoteSort[]).map((k) => (
+                  {QUOTE_SORTS.map((k) => (
                     <option key={k} value={k}>
-                      {QUOTE_SORTS[k]}
+                      {t.highlights.quoteSort[k]}
                     </option>
                   ))}
                 </select>
@@ -295,7 +296,7 @@ export function HighlightsView(props: Props) {
             </header>
 
             {quotes.length === 0 ? (
-              <p className="empty highlights__pad">No hay anotaciones de este tipo en este libro.</p>
+              <p className="empty highlights__pad">{t.highlights.noneOfKind}</p>
             ) : (
               <ol className="quote-list">
                 {quotes.map((q) => (
@@ -304,7 +305,9 @@ export function HighlightsView(props: Props) {
                       quote={q}
                       search={search}
                       onOpen={() => props.onOpenQuote(selected, q)}
-                      onCopy={() => copy(q.note.trim() ? `${q.text.trim()}\n\nNota: ${q.note.trim()}` : q.text.trim(), 'Cita copiada')}
+                      onCopy={() =>
+                        copy(q.note.trim() ? `${q.text.trim()}\n\n${t.highlights.noteLabel}: ${q.note.trim()}` : q.text.trim(), t.highlights.copied)
+                      }
                     />
                   </li>
                 ))}
@@ -324,6 +327,9 @@ export function HighlightsView(props: Props) {
 }
 
 function QuoteCard({ quote: q, search, onOpen, onCopy }: { quote: Quote; search: string; onOpen(): void; onCopy(): void }) {
+  const { t, locale } = useI18n()
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
+  const dateTimeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }), [locale])
   const dim = search.trim() !== '' && !quoteMatches(q, search)
   return (
     <article
@@ -333,27 +339,27 @@ function QuoteCard({ quote: q, search, onOpen, onCopy }: { quote: Quote; search:
       data-source={q.source}
     >
       {q.kind === 'bookmark' ? (
-        <p className="quote__bookmark">🔖 Marcador{q.text ? <span className="muted"> · {q.text}</span> : null}</p>
+        <p className="quote__bookmark">🔖 {t.common.bookmark}{q.text ? <span className="muted"> · {q.text}</span> : null}</p>
       ) : (
         <blockquote className="quote__text">{markMatches(q.text.trim(), search)}</blockquote>
       )}
       {q.note.trim() && (
         <p className="quote__note" data-testid="quote-note">
-          <span className="quote__note-label">Nota</span>
+          <span className="quote__note-label">{t.highlights.noteLabel}</span>
           {markMatches(q.note.trim(), search)}
         </p>
       )}
       <footer className="quote__meta">
         <span className="muted" title={dateTimeFmt.format(q.createdAt)}>
-          {q.createdAt ? dateFmt.format(q.createdAt) : 'Sin fecha'}
+          {q.createdAt ? dateFmt.format(q.createdAt) : t.common.noDate}
         </span>
-        <span className={`badge${q.source === 'moon' ? '' : ' badge--muted'}`}>{q.source === 'moon' ? 'Moon+' : 'Este PC'}</span>
+        <span className={`badge${q.source === 'moon' ? '' : ' badge--muted'}`}>{q.source === 'moon' ? 'Moon+' : t.common.thisPc}</span>
         <span className="quote__actions">
           <button className="link-btn" onClick={onOpen} data-testid="quote-open">
-            Ir al texto
+            {t.highlights.goToText}
           </button>
           <button className="link-btn" onClick={onCopy}>
-            Copiar
+            {t.common.copy}
           </button>
         </span>
       </footer>

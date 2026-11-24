@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import type { AuthState } from '../../../shared/api'
+import { useI18n } from '../i18n/i18n'
 import { readJSON, writeJSON } from '../lib/storage'
 import {
   categoriesOf,
   continueReading,
   DEFAULT_QUERY,
   filterAndSort,
-  SORT_LABELS,
+  SORT_KEYS,
   type LibraryItem,
   type LibraryQuery,
   type SortKey,
@@ -33,6 +34,7 @@ const PREFS_KEY = 'library-prefs'
 
 export function LibraryView(props: Props) {
   const { items, auth } = props
+  const { t } = useI18n()
   const [layout, setLayoutState] = useState<Layout>(() => readJSON<{ layout?: Layout }>(PREFS_KEY, {}).layout ?? 'grid')
   const [query, setQueryState] = useState<LibraryQuery>(() => ({
     ...DEFAULT_QUERY,
@@ -57,15 +59,15 @@ export function LibraryView(props: Props) {
       {props.error && (
         <div className="banner banner--error" role="alert" data-testid="library-error">
           <span>{props.error}</span>
-          <button className="icon-btn" onClick={props.onDismissError} aria-label="Cerrar aviso">
+          <button className="icon-btn" onClick={props.onDismissError} aria-label={t.common.dismiss}>
             ✕
           </button>
         </div>
       )}
 
       {recent.length > 0 && !filtering && (
-        <section className="library__section" aria-label="Seguir leyendo" data-testid="continue-reading">
-          <h2>Seguir leyendo</h2>
+        <section className="library__section" aria-label={t.library.continueReading} data-testid="continue-reading">
+          <h2>{t.library.continueReading}</h2>
           <div className="shelf">
             {recent.map((it) => (
               <BookCard key={it.key} item={it} layout="grid" compact {...cardHandlers(props, it)} />
@@ -78,35 +80,35 @@ export function LibraryView(props: Props) {
         <input
           type="search"
           className="library__search"
-          placeholder="Buscar por título o autor…"
+          placeholder={t.library.search}
           value={query.text}
           onChange={(e) => setQuery({ ...query, text: e.target.value })}
-          aria-label="Buscar en la biblioteca"
+          aria-label={t.library.searchLabel}
           data-testid="library-search"
         />
         <label>
-          Ordenar por{' '}
+          {t.library.sortBy}{' '}
           <select
             value={query.sort}
             onChange={(e) => setQuery({ ...query, sort: e.target.value as SortKey })}
             data-testid="library-sort"
           >
-            {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+            {SORT_KEYS.map((k) => (
               <option key={k} value={k}>
-                {SORT_LABELS[k]}
+                {t.library.sort[k]}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Categoría{' '}
+          {t.library.category}{' '}
           <select
             value={query.category ?? ''}
             onChange={(e) => setQuery({ ...query, category: e.target.value || null })}
             disabled={categories.length === 0}
             data-testid="library-category"
           >
-            <option value="">Todas</option>
+            <option value="">{t.library.allCategories}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -121,42 +123,39 @@ export function LibraryView(props: Props) {
             onChange={(e) => setQuery({ ...query, favoritesOnly: e.target.checked })}
             data-testid="library-favorites"
           />{' '}
-          Solo favoritos
+          {t.library.favoritesOnly}
         </label>
-        <div className="segmented" role="group" aria-label="Vista">
+        <div className="segmented" role="group" aria-label={t.library.view}>
           <button className={layout === 'grid' ? 'is-active' : ''} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}>
-            Cuadrícula
+            {t.library.grid}
           </button>
           <button className={layout === 'list' ? 'is-active' : ''} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}>
-            Lista
+            {t.library.list}
           </button>
         </div>
       </div>
 
-      <section className="library__section" aria-label="Todos los libros">
+      <section className="library__section" aria-label={t.library.allBooks}>
         {props.loading && items.length === 0 ? (
-          <p className="empty">Cargando biblioteca…</p>
+          <p className="empty">{t.library.loading}</p>
         ) : items.length === 0 ? (
           <div className="empty empty--big" data-testid="library-empty">
-            <p>Todavía no hay libros.</p>
-            <p className="muted">
-              Abre un EPUB, MOBI, AZW3, FB2 o CBZ desde tu equipo
-              {auth?.status === 'signed-out' ? ', o conecta tu cuenta de Dropbox para ver los libros de Moon+ Reader' : ''}.
-            </p>
+            <p>{t.library.empty}</p>
+            <p className="muted">{t.library.emptyHint(auth?.status === 'signed-out')}</p>
             <p className="empty__actions">
               <button className="btn btn--primary" onClick={props.onOpenLocal} data-testid="empty-open-local">
-                Abrir fichero local…
+                {t.common.openLocal}
               </button>
               {auth?.status === 'signed-out' && (
                 <button className="btn" onClick={props.onSignIn} data-testid="empty-dropbox">
-                  Conectar con Dropbox
+                  {t.common.connectDropbox}
                 </button>
               )}
             </p>
           </div>
         ) : visible.length === 0 ? (
           <p className="empty" data-testid="library-no-results">
-            Ningún libro coincide con la búsqueda o los filtros.
+            {t.library.noResults}
           </p>
         ) : (
           <div className={layout === 'grid' ? 'book-grid' : 'book-list'}>
@@ -201,26 +200,27 @@ function BookCard({
   onToggleFavorite(): void
   onForget?: () => void
 }) {
+  const { t } = useI18n()
   const progress = item.progress ?? 0
   return (
     <article className={`book-card book-card--${layout}${compact ? ' book-card--compact' : ''}`} data-testid="book-card">
-      <button className="book-card__open" onClick={onOpen} title={`Abrir «${item.title}»`}>
+      <button className="book-card__open" onClick={onOpen} title={t.common.open(item.title)}>
         <span className="book-card__cover">
           {item.cover ? <img src={item.cover} alt="" /> : <span className="book-card__initials">{initials(item.title)}</span>}
         </span>
         <span className="book-card__info">
           <span className="book-card__title">{item.title}</span>
-          <span className="book-card__author">{item.author || 'Autor desconocido'}</span>
+          <span className="book-card__author">{item.author || t.library.unknownAuthor}</span>
           {item.progress != null && (
-            <span className="book-card__progress" aria-label={`Progreso ${Math.round(progress)} %`}>
+            <span className="book-card__progress" aria-label={t.common.progress(Math.round(progress))}>
               <span className="book-card__bar">
                 <span style={{ width: `${Math.min(100, progress)}%` }} />
               </span>
-              <span className="muted">{Math.round(progress)} %</span>
+              <span className="muted">{t.common.percent(Math.round(progress))}</span>
             </span>
           )}
           {layout === 'list' && (
-            <span className="muted book-card__source">{item.dropboxPath ? 'Dropbox' : 'Fichero local'}</span>
+            <span className="muted book-card__source">{item.dropboxPath ? 'Dropbox' : t.library.localFile}</span>
           )}
         </span>
       </button>
@@ -230,12 +230,12 @@ function BookCard({
             className={`icon-btn${item.favorite ? ' is-active' : ''}`}
             onClick={onToggleFavorite}
             aria-pressed={item.favorite}
-            title={item.favorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+            title={item.favorite ? t.library.unfavorite : t.library.favorite}
           >
             {item.favorite ? '★' : '☆'}
           </button>
           {onForget && (
-            <button className="icon-btn" onClick={onForget} title="Quitar de recientes">
+            <button className="icon-btn" onClick={onForget} title={t.library.forget}>
               🗑
             </button>
           )}

@@ -4,6 +4,7 @@ import type { RelocateDetail, TocItem, View } from 'foliate-js/view.js'
 import { Overlayer } from 'foliate-js/overlayer.js'
 import { collapse as collapseCFI } from 'foliate-js/epubcfi.js'
 import type { OpenedBook } from '../../../shared/api'
+import { useI18n } from '../i18n/i18n'
 import { SettingsPanel } from '../settings/SettingsPanel'
 import { buildBookCSS, type ReaderSettings } from '../settings/settings'
 import { AnnotationsPanel } from './annotations/AnnotationsPanel'
@@ -120,7 +121,7 @@ export function ReaderView({
   initialCfi,
   localPositionAt,
   focusAnnotationId,
-  backLabel = 'Biblioteca',
+  backLabel,
   settings,
   onSettingsChange,
   onClose,
@@ -128,6 +129,10 @@ export function ReaderView({
   onProgress,
   store = annotationStore,
 }: Props) {
+  const { t, locale } = useI18n()
+  const i18nRef = useRef({ t, locale })
+  i18nRef.current = { t, locale }
+  const back = backLabel ?? t.header.tabs.biblioteca
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<View | null>(null)
   const [view, setView] = useState<View | null>(null)
@@ -292,10 +297,13 @@ export function ReaderView({
         }
         const describe = () =>
           remote && remoteTarget
-            ? (remote.source === 'local' ? '.po junto al fichero' : '.po de Dropbox') +
-              ` (${new Date(remote.serverModified).toLocaleString('es-ES')})` +
-              ` · capítulo ${remote.position.chapter}@${remote.position.subChapter}, carácter ${remote.position.offset}` +
-              (remoteTarget.section != null ? ` → sección ${remoteTarget.section} del spine` : ' → por porcentaje')
+            ? i18nRef.current.t.reader.positionDetail({
+                local: remote.source === 'local',
+                date: new Date(remote.serverModified).toLocaleString(i18nRef.current.locale),
+                chapter: `${remote.position.chapter}@${remote.position.subChapter}`,
+                offset: remote.position.offset,
+                section: remoteTarget.section ?? null,
+              })
             : ''
         if (useRemote && remoteTarget && remote) {
           await v.init({ lastLocation: null, showTextStart: false })
@@ -536,16 +544,16 @@ export function ReaderView({
       data-ready={view ? 'true' : 'false'}
     >
       <header className="toolbar">
-        <button className="icon-btn" onClick={onClose} title={`Volver a ${backLabel.toLowerCase()} (Retroceso)`} data-testid="btn-back">
-          ← <span className="toolbar__label">{backLabel}</span>
+        <button className="icon-btn" onClick={onClose} title={t.reader.back(back)} data-testid="btn-back">
+          ← <span className="toolbar__label">{back}</span>
         </button>
         <button
           className={`icon-btn${panel === 'toc' ? ' is-active' : ''}`}
           onClick={() => togglePanel('toc')}
-          title="Índice (T)"
+          title={t.reader.tocHint}
           data-testid="btn-toc"
         >
-          ☰ <span className="toolbar__label">Índice</span>
+          ☰ <span className="toolbar__label">{t.reader.toc}</span>
         </button>
         <h1 className="toolbar__title" title={title}>
           {title}
@@ -553,40 +561,40 @@ export function ReaderView({
         <button
           className={`icon-btn${panel === 'search' ? ' is-active' : ''}`}
           onClick={() => togglePanel('search')}
-          title="Buscar (Ctrl+F)"
+          title={t.reader.searchHint}
           data-testid="btn-search"
         >
-          🔍 <span className="toolbar__label">Buscar</span>
+          🔍 <span className="toolbar__label">{t.reader.search}</span>
         </button>
         <button
           className={`icon-btn${bookmarked ? ' is-active' : ''}`}
           onClick={() => void toggleBookmark()}
-          title={bookmarked ? 'Quitar marcador (Ctrl+B)' : 'Añadir marcador (Ctrl+B)'}
+          title={bookmarked ? t.reader.removeBookmark : t.reader.addBookmark}
           aria-pressed={bookmarked}
           data-testid="btn-bookmark"
         >
-          {bookmarked ? '🔖' : '🏷'} <span className="toolbar__label">Marcador</span>
+          {bookmarked ? '🔖' : '🏷'} <span className="toolbar__label">{t.reader.bookmark}</span>
         </button>
         <button
           className={`icon-btn${panel === 'annotations' ? ' is-active' : ''}`}
           onClick={() => togglePanel('annotations')}
-          title="Anotaciones (A)"
+          title={t.reader.annotationsHint}
           data-testid="btn-annotations"
         >
-          ✎ <span className="toolbar__label">Anotaciones</span>
+          ✎ <span className="toolbar__label">{t.reader.annotations}</span>
         </button>
         <button
           className={`icon-btn${panel === 'settings' ? ' is-active' : ''}`}
           onClick={() => togglePanel('settings')}
-          title="Ajustes de lectura"
+          title={t.reader.settingsHint}
           data-testid="btn-settings"
         >
-          Aa <span className="toolbar__label">Ajustes</span>
+          Aa <span className="toolbar__label">{t.reader.settings}</span>
         </button>
         <button
           className="icon-btn"
           onClick={toggleFullscreen}
-          title={fullscreen ? 'Salir de pantalla completa (F11)' : 'Pantalla completa (F11)'}
+          title={fullscreen ? t.reader.exitFullscreen : t.reader.fullscreen}
           data-testid="btn-fullscreen"
         >
           {fullscreen ? '⤡' : '⤢'}
@@ -599,13 +607,13 @@ export function ReaderView({
           <>
             <button
               className="page-zone page-zone--left"
-              aria-label="Página anterior"
+              aria-label={t.reader.prevPage}
               onClick={() => void view.goLeft()}
               data-testid="zone-left"
             />
             <button
               className="page-zone page-zone--right"
-              aria-label="Página siguiente"
+              aria-label={t.reader.nextPage}
               onClick={() => void view.goRight()}
               data-testid="zone-right"
             />
@@ -620,8 +628,8 @@ export function ReaderView({
           >
             <span>
               {remoteNotice.mode === 'jumped'
-                ? `Continúas donde lo dejaste en Moon+ (${remoteNotice.percent} %).`
-                : `Estás donde lo dejaste en este PC. Moon+ tiene una posición anterior (${remoteNotice.percent} %).`}
+                ? t.reader.jumpedToMoon(remoteNotice.percent)
+                : t.reader.offerMoon(remoteNotice.percent)}
               <br />
               <small className="muted" data-testid="remote-position-detail">
                 {remoteNotice.detail}
@@ -637,7 +645,7 @@ export function ReaderView({
                     setRemoteNotice(null)
                   }}
                 >
-                  Ir a la posición de Moon+
+                  {t.reader.goToMoon}
                 </button>
               )}
               {remoteNotice.previousCfi && (
@@ -648,22 +656,22 @@ export function ReaderView({
                     setRemoteNotice(null)
                   }}
                 >
-                  Volver a la de este PC
+                  {t.reader.backToPc}
                 </button>
               )}
-              <button className="icon-btn" aria-label="Cerrar aviso" onClick={() => setRemoteNotice(null)}>
+              <button className="icon-btn" aria-label={t.common.dismiss} onClick={() => setRemoteNotice(null)}>
                 ×
               </button>
             </span>
           </div>
         )}
-        {!view && !error && <div className="reader__loading">Abriendo libro…</div>}
+        {!view && !error && <div className="reader__loading">{t.reader.loading}</div>}
         {error && (
           <div className="reader__error" role="alert">
-            <p>No se ha podido abrir «{book.filename}».</p>
+            <p>{t.reader.openError(book.filename)}</p>
             <p className="muted">{error}</p>
             <button className="btn" onClick={onClose}>
-              Volver a la biblioteca
+              {t.reader.backToLibrary}
             </button>
           </div>
         )}

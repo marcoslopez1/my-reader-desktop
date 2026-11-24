@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FolderEntry, FolderListing } from '../../../shared/api'
+import { useI18n } from '../i18n/i18n'
 import { errorMessage, readJSON, writeJSON } from '../lib/storage'
 import { fold, type LibraryItem } from '../library/libraryModel'
 
@@ -25,10 +26,12 @@ interface Prefs {
 }
 const PREFS_KEY = 'explore-prefs'
 
-const sizeFmt = (n?: number) =>
-  n == null ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
-const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium' })
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const sizeFmt = (locale: string, n?: number) =>
+  n == null
+    ? ''
+    : n < 1024 * 1024
+      ? `${Math.max(1, Math.round(n / 1024))} KB`
+      : `${(n / (1024 * 1024)).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`
 
 /** Migas de pan de una ruta: Dropbox › Apps › Books. */
 export function crumbs(path: string): { name: string; path: string }[] {
@@ -39,6 +42,8 @@ export function crumbs(path: string): { name: string; path: string }[] {
 const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 
 export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFolder = (p) => window.api.dropbox.listFolder(p) }: Props) {
+  const { t, locale } = useI18n()
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
   const [prefs, setPrefsState] = useState<Prefs>(() => ({ path: MOON_LIBRARY, showFiles: false, showHidden: false, ...readJSON<Partial<Prefs>>(PREFS_KEY, {}) }))
   const setPrefs = useCallback((p: Partial<Prefs>) => {
     setPrefsState((prev) => {
@@ -126,11 +131,11 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
           <p className="empty__icon" aria-hidden>
             ☁
           </p>
-          <p>Conecta tu cuenta de Dropbox para explorar sus carpetas.</p>
-          <p className="muted">Podrás abrir libros de cualquier carpeta, no solo de la biblioteca de Moon+ Reader.</p>
+          <p>{t.explore.signedOut}</p>
+          <p className="muted">{t.explore.signedOutHint}</p>
           <p className="empty__actions">
             <button className="btn btn--primary" onClick={onSignIn}>
-              Conectar con Dropbox
+              {t.common.connectDropbox}
             </button>
           </p>
         </div>
@@ -145,13 +150,13 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
           className="icon-btn"
           onClick={() => go(parentOf(prefs.path))}
           disabled={!prefs.path}
-          title="Subir un nivel (Retroceso)"
-          aria-label="Subir un nivel"
+          title={t.explore.upHint}
+          aria-label={t.explore.up}
           data-testid="explore-up"
         >
           ↑
         </button>
-        <nav className="breadcrumbs" aria-label="Ruta">
+        <nav className="breadcrumbs" aria-label={t.explore.path}>
           <ol>
             {crumbs(prefs.path).map((c, i, all) => (
               <li key={c.path}>
@@ -172,9 +177,9 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
           title={MOON_LIBRARY}
           data-testid="explore-moon"
         >
-          Biblioteca de Moon+
+          {t.explore.moonLibrary}
         </button>
-        <button className="icon-btn" onClick={() => void load(prefs.path, true)} disabled={loading} title="Actualizar" aria-label="Actualizar">
+        <button className="icon-btn" onClick={() => void load(prefs.path, true)} disabled={loading} title={t.common.refresh} aria-label={t.common.refresh}>
           <span className={loading ? 'spin' : ''} aria-hidden>
             ⟳
           </span>
@@ -185,54 +190,54 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
         <input
           type="search"
           className="input explore__filter"
-          placeholder="Filtrar esta carpeta…"
+          placeholder={t.explore.filter}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          aria-label="Filtrar esta carpeta"
+          aria-label={t.explore.filterLabel}
           data-testid="explore-filter"
         />
         <label className="field--check">
-          <input type="checkbox" checked={prefs.showFiles} onChange={(e) => setPrefs({ showFiles: e.target.checked })} /> Otros ficheros
+          <input type="checkbox" checked={prefs.showFiles} onChange={(e) => setPrefs({ showFiles: e.target.checked })} /> {t.explore.otherFiles}
         </label>
         <label className="field--check">
-          <input type="checkbox" checked={prefs.showHidden} onChange={(e) => setPrefs({ showHidden: e.target.checked })} /> Ocultos
+          <input type="checkbox" checked={prefs.showHidden} onChange={(e) => setPrefs({ showHidden: e.target.checked })} /> {t.explore.hidden}
         </label>
         <span className="muted explore__summary" data-testid="explore-summary">
           {listing?.path === prefs.path
-            ? [plural(folders, 'carpeta', 'carpetas'), plural(books, 'libro', 'libros')].join(' · ') +
-              (hiddenCount > 0 && !filter ? ` · ${hiddenCount} sin mostrar` : '')
+            ? [t.explore.folders(folders), t.explore.books(books)].join(' · ') +
+              (hiddenCount > 0 && !filter ? ` · ${t.explore.notShown(hiddenCount)}` : '')
             : ''}
         </span>
       </div>
 
       {error && (
         <div className="banner banner--error explore__error" role="alert">
-          <span>No se ha podido abrir la carpeta: {error}</span>
+          <span>{t.explore.openError(error)}</span>
           <span className="reader__notice-actions">
             {prefs.path !== MOON_LIBRARY && (
               <button className="btn" onClick={() => go(MOON_LIBRARY)}>
-                Ir a la biblioteca de Moon+
+                {t.explore.goToMoon}
               </button>
             )}
             <button className="btn" onClick={() => void load(prefs.path, true)}>
-              Reintentar
+              {t.common.retry}
             </button>
           </span>
         </div>
       )}
 
       {listing?.path !== prefs.path && loading ? (
-        <p className="empty explore__pad">Cargando carpeta…</p>
+        <p className="empty explore__pad">{t.explore.loading}</p>
       ) : listing?.path === prefs.path && shown.length === 0 ? (
         <p className="empty explore__pad" data-testid="explore-empty">
           {filter.trim()
-            ? `Nada en esta carpeta coincide con «${filter.trim()}».`
+            ? t.explore.noMatch(filter.trim())
             : listing.entries.length === 0
-              ? 'Esta carpeta está vacía.'
-              : 'No hay libros ni carpetas aquí. Marca «Otros ficheros» u «Ocultos» para ver el resto.'}
+              ? t.explore.emptyFolder
+              : t.explore.nothingShown}
         </p>
       ) : (
-        <ul className={`file-list${loading ? ' is-loading' : ''}`} ref={listRef} aria-label="Contenido de la carpeta">
+        <ul className={`file-list${loading ? ' is-loading' : ''}`} ref={listRef} aria-label={t.explore.contents}>
           {shown.map((e) => {
             const progress = e.kind === 'book' ? progressByKey.get(e.name.toLowerCase()) : null
             return (
@@ -241,7 +246,7 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
                   className={`file-row file-row--${e.kind}`}
                   onClick={() => (e.kind === 'folder' ? go(e.path) : e.kind === 'book' ? onOpen(e) : undefined)}
                   disabled={e.kind === 'file'}
-                  title={e.kind === 'book' ? `Abrir «${e.name}»` : e.kind === 'folder' ? `Abrir la carpeta «${e.name}»` : 'La app no sabe abrir este tipo de fichero'}
+                  title={e.kind === 'book' ? t.common.open(e.name) : e.kind === 'folder' ? t.explore.openFolder(e.name) : t.explore.cannotOpen}
                   data-testid="file-row"
                   data-kind={e.kind}
                 >
@@ -250,15 +255,15 @@ export function ExploreView({ active, signedOut, items, onOpen, onSignIn, listFo
                   </span>
                   <span className="file-row__name">{e.name}</span>
                   {progress != null && progress > 0 && (
-                    <span className="file-row__progress" aria-label={`Progreso ${Math.round(progress)} %`}>
+                    <span className="file-row__progress" aria-label={t.common.progress(Math.round(progress))}>
                       <span className="book-card__bar">
                         <span style={{ width: `${Math.min(100, progress)}%` }} />
                       </span>
-                      <span className="muted">{Math.round(progress)} %</span>
+                      <span className="muted">{t.common.percent(Math.round(progress))}</span>
                     </span>
                   )}
                   <span className="file-row__meta muted">
-                    {e.kind === 'folder' ? '' : [sizeFmt(e.size), e.serverModified ? dateFmt.format(new Date(e.serverModified)) : ''].filter(Boolean).join(' · ')}
+                    {e.kind === 'folder' ? '' : [sizeFmt(locale, e.size), e.serverModified ? dateFmt.format(new Date(e.serverModified)) : ''].filter(Boolean).join(' · ')}
                   </span>
                   {e.kind === 'folder' && (
                     <span className="file-row__chevron" aria-hidden>

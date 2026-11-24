@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TocItem } from 'foliate-js/view.js'
 import { SidePanel } from '../components/SidePanel'
+import { useI18n } from '../i18n/i18n'
 
 interface Props {
   toc: TocItem[]
@@ -10,10 +11,11 @@ interface Props {
 }
 
 export function TocPanel({ toc, currentHref, onSelect, onClose }: Props) {
+  const { t } = useI18n()
   return (
-    <SidePanel title="Índice" onClose={onClose} testId="panel-indice">
+    <SidePanel title={t.toc.title} onClose={onClose} testId="panel-indice">
       {toc.length === 0 ? (
-        <p className="empty">Este libro no tiene índice.</p>
+        <p className="empty">{t.toc.noToc}</p>
       ) : (
         <TocList items={toc} level={0} currentHref={currentHref} onSelect={onSelect} />
       )}
@@ -52,6 +54,7 @@ function TocNode({
   currentHref: string | null
   onSelect(href: string): void
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(true)
   const children = item.subitems ?? []
   const current = currentHref != null && item.href === currentHref
@@ -62,7 +65,7 @@ function TocNode({
           <button
             className="toc__toggle"
             onClick={() => setOpen(!open)}
-            aria-label={open ? 'Contraer' : 'Expandir'}
+            aria-label={open ? t.toc.collapse : t.toc.expand}
           >
             {open ? '▾' : '▸'}
           </button>
@@ -74,7 +77,7 @@ function TocNode({
           onClick={() => item.href && onSelect(item.href)}
           data-testid="toc-item"
         >
-          {item.label || 'Sin título'}
+          {item.label || t.toc.untitled}
         </button>
       </div>
       {children.length > 0 && open && (

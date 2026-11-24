@@ -4,6 +4,8 @@
  * para que la sincronización no tenga que convertir nada.
  */
 export interface HighlightColor {
+  /** Clave del nombre en `i18n/messages.ts` (`colors`). */
+  id: 'naranja' | 'amarillo' | 'verde' | 'azul' | 'rosa'
   name: string
   /** ARGB con signo, como lo escribe Moon+. */
   argb: number
@@ -16,11 +18,11 @@ export const toUnsignedArgb = (signed: number): number => signed >>> 0
 
 export const MOON_COLORS: readonly HighlightColor[] = [
   // Ojo: -28160 es 0xFFFF9200 (no 0xFFFF9100, que sería -28416). Se usa el valor real de Moon+.
-  { name: 'Naranja', argb: -28160 }, // 0xFFFF9200, el predeterminado de Moon+
-  { name: 'Amarillo', argb: toSignedArgb(0xffffeb3b) },
-  { name: 'Verde', argb: toSignedArgb(0xff8bc34a) },
-  { name: 'Azul', argb: toSignedArgb(0xff42a5f5) },
-  { name: 'Rosa', argb: toSignedArgb(0xffec407a) },
+  { id: 'naranja', name: 'Naranja', argb: -28160 }, // 0xFFFF9200, el predeterminado de Moon+
+  { id: 'amarillo', name: 'Amarillo', argb: toSignedArgb(0xffffeb3b) },
+  { id: 'verde', name: 'Verde', argb: toSignedArgb(0xff8bc34a) },
+  { id: 'azul', name: 'Azul', argb: toSignedArgb(0xff42a5f5) },
+  { id: 'rosa', name: 'Rosa', argb: toSignedArgb(0xffec407a) },
 ]
 
 export const DEFAULT_COLOR = MOON_COLORS[0]!.argb

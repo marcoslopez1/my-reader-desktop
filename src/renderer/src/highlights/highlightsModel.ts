@@ -126,15 +126,16 @@ export function countQuotes(quotes: Quote[]): HighlightBook['counts'] {
 }
 
 export type QuoteFilter = 'todo' | 'subrayados' | 'notas' | 'marcadores'
-export const QUOTE_FILTERS: Record<QuoteFilter, { label: string; test(q: Quote): boolean }> = {
-  todo: { label: 'Todo', test: () => true },
-  subrayados: { label: 'Subrayados', test: (q) => q.kind === 'highlight' },
-  notas: { label: 'Con nota', test: (q) => q.note.trim() !== '' },
-  marcadores: { label: 'Marcadores', test: (q) => q.kind === 'bookmark' },
+/** Filtros de citas (los nombres visibles están en `i18n/messages.ts`). */
+export const QUOTE_FILTERS: Record<QuoteFilter, { test(q: Quote): boolean }> = {
+  todo: { test: () => true },
+  subrayados: { test: (q) => q.kind === 'highlight' },
+  notas: { test: (q) => q.note.trim() !== '' },
+  marcadores: { test: (q) => q.kind === 'bookmark' },
 }
 
 export type QuoteSort = 'libro' | 'recientes'
-export const QUOTE_SORTS: Record<QuoteSort, string> = { libro: 'Orden del libro', recientes: 'Más recientes' }
+export const QUOTE_SORTS: readonly QuoteSort[] = ['libro', 'recientes']
 
 export function sortQuotes(quotes: Quote[], sort: QuoteSort): Quote[] {
   const out = quotes.slice()
@@ -146,7 +147,7 @@ export function sortQuotes(quotes: Quote[], sort: QuoteSort): Quote[] {
 }
 
 export type BookSort = 'recientes' | 'titulo' | 'cantidad'
-export const BOOK_SORTS: Record<BookSort, string> = { recientes: 'Recientes', titulo: 'Título', cantidad: 'Más anotados' }
+export const BOOK_SORTS: readonly BookSort[] = ['recientes', 'titulo', 'cantidad']
 
 export function sortBooks(books: HighlightBook[], sort: BookSort): HighlightBook[] {
   const out = books.slice()
@@ -181,18 +182,24 @@ export function searchBooks(books: HighlightBook[], text: string): HighlightBook
   return out
 }
 
-const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium' })
+export interface MarkdownLabels {
+  locale: string
+  note: string
+  bookmark: string
+}
+const MARKDOWN_ES: MarkdownLabels = { locale: 'es', note: 'Nota', bookmark: 'Marcador' }
 
-/** Citas de un libro en Markdown (para copiar o exportar). */
-export function bookToMarkdown(book: HighlightBook, quotes: Quote[] = book.quotes): string {
+/** Citas de un libro en Markdown (para copiar o exportar), con los rótulos del idioma de la interfaz. */
+export function bookToMarkdown(book: HighlightBook, quotes: Quote[] = book.quotes, labels: MarkdownLabels = MARKDOWN_ES): string {
+  const dateFmt = new Intl.DateTimeFormat(labels.locale, { dateStyle: 'medium' })
   const lines = [`# ${book.title}`]
   if (book.author) lines.push('', `*${book.author}*`)
   for (const q of quotes) {
     lines.push('')
-    if (q.kind === 'bookmark') lines.push(`- 🔖 Marcador${q.text ? `: ${q.text}` : ''} (${dateFmt.format(q.createdAt)})`)
+    if (q.kind === 'bookmark') lines.push(`- 🔖 ${labels.bookmark}${q.text ? `: ${q.text}` : ''} (${dateFmt.format(q.createdAt)})`)
     else {
       lines.push(...q.text.trim().split('\n').map((l) => `> ${l}`))
-      if (q.note.trim()) lines.push('', `**Nota:** ${q.note.trim()}`)
+      if (q.note.trim()) lines.push('', `**${labels.note}:** ${q.note.trim()}`)
       lines.push('', `— ${dateFmt.format(q.createdAt)}${q.source === 'moon' ? ' · Moon+' : ''}`)
     }
   }

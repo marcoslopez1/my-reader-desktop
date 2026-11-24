@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { SidePanel } from '../../components/SidePanel'
+import { useI18n } from '../../i18n/i18n'
 import { argbToCss } from './colors'
 import type { Annotation } from './store'
 
 type Filter = 'todas' | 'subrayados' | 'notas' | 'marcadores'
 
-const FILTERS: Record<Filter, { label: string; test(a: Annotation): boolean }> = {
-  todas: { label: 'Todas', test: () => true },
-  subrayados: { label: 'Subrayados', test: (a) => a.kind === 'highlight' },
-  notas: { label: 'Notas', test: (a) => a.kind === 'highlight' && a.note.trim() !== '' },
-  marcadores: { label: 'Marcadores', test: (a) => a.kind === 'bookmark' },
+const FILTERS: Record<Filter, { test(a: Annotation): boolean }> = {
+  todas: { test: () => true },
+  subrayados: { test: (a) => a.kind === 'highlight' },
+  notas: { test: (a) => a.kind === 'highlight' && a.note.trim() !== '' },
+  marcadores: { test: (a) => a.kind === 'bookmark' },
 }
-
-const dateFmt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' })
 
 interface Props {
   annotations: Annotation[]
@@ -23,12 +22,14 @@ interface Props {
 }
 
 export function AnnotationsPanel({ annotations, onSelect, onEditNote, onDelete, onClose }: Props) {
+  const { t, locale } = useI18n()
+  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
   const [filter, setFilter] = useState<Filter>('todas')
   const list = annotations
     .filter(FILTERS[filter].test)
     .sort((a, b) => a.sectionIndex - b.sectionIndex || a.charOffset - b.charOffset)
   return (
-    <SidePanel title="Anotaciones" side="right" onClose={onClose} testId="panel-anotaciones">
+    <SidePanel title={t.annotations.title} side="right" onClose={onClose} testId="panel-anotaciones">
       <div className="segmented" role="tablist">
         {(Object.keys(FILTERS) as Filter[]).map((f) => (
           <button
@@ -38,15 +39,15 @@ export function AnnotationsPanel({ annotations, onSelect, onEditNote, onDelete, 
             className={filter === f ? 'is-active' : ''}
             onClick={() => setFilter(f)}
           >
-            {FILTERS[f].label} ({annotations.filter(FILTERS[f].test).length})
+            {t.annotations.filters[f]} ({annotations.filter(FILTERS[f].test).length})
           </button>
         ))}
       </div>
       {list.length === 0 ? (
         <p className="empty">
           {annotations.length === 0
-            ? 'Aún no hay anotaciones. Selecciona texto para subrayar o usa el marcador de la barra superior.'
-            : 'No hay anotaciones de este tipo.'}
+            ? t.annotations.empty
+            : t.annotations.noneOfKind}
         </p>
       ) : (
         <ul className="annotation-list">
@@ -55,19 +56,19 @@ export function AnnotationsPanel({ annotations, onSelect, onEditNote, onDelete, 
               <button className="annotation-item__main" onClick={() => onSelect(a)}>
                 <span className="annotation-item__meta">
                   {a.kind === 'bookmark' ? (
-                    <span aria-label="Marcador">🔖</span>
+                    <span aria-label={t.common.bookmark}>🔖</span>
                   ) : (
                     <span className="swatch" style={{ background: argbToCss(a.color) }} aria-hidden />
                   )}
-                  <span>{a.chapter || `Sección ${a.sectionIndex + 1}`}</span>
+                  <span>{a.chapter || t.annotations.section(a.sectionIndex + 1)}</span>
                   {a.source === 'moon' && (
-                    <span className="badge" title="Subrayado hecho en Moon+ (solo lectura)">
+                    <span className="badge" title={t.annotations.moonBadge}>
                       Moon+
                     </span>
                   )}
                   <span className="muted">· {dateFmt.format(a.createdAt)}</span>
                 </span>
-                <span className="annotation-item__text">{a.text || '(sin texto)'}</span>
+                <span className="annotation-item__text">{a.text || t.annotations.noText}</span>
                 {a.note && (
                   <span className="annotation-item__note" data-testid="annotation-note">
                     {a.note}
@@ -78,11 +79,11 @@ export function AnnotationsPanel({ annotations, onSelect, onEditNote, onDelete, 
               <span className="annotation-item__actions">
                 {a.kind === 'highlight' && (
                   <button className="link-btn" onClick={() => onEditNote(a)}>
-                    {a.note ? 'Editar nota' : 'Añadir nota'}
+                    {a.note ? t.annotations.editNote : t.annotations.addNote}
                   </button>
                 )}
                 <button className="link-btn danger" onClick={() => onDelete(a)}>
-                  Borrar
+                  {t.common.delete}
                 </button>
               </span>
               )}

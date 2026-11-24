@@ -181,18 +181,11 @@ textarea {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 0 20px 0 28px;
+  padding: 0 16px 0 20px;
   height: 52px;
   flex: 0 0 52px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-}
-.app-header__brand {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  white-space: nowrap;
 }
 .app-header__actions {
   margin-inline-start: auto;
@@ -589,6 +582,29 @@ textarea {
   flex: 1;
   overflow: auto;
   padding: 4px 16px 16px;
+}
+/* Ajustes abiertos desde la cabecera: el panel ocupa el alto de la zona principal. */
+.app__main > .side-panel {
+  z-index: 20;
+}
+.settings__section {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.settings__section:first-child {
+  margin-top: 4px;
+}
+.field small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.app-header__settings svg {
+  display: block;
 }
 .toc,
 .toc ul {
@@ -1178,7 +1194,6 @@ mark {
     gap: 12px;
     padding: 0 12px;
   }
-  .app-header__brand,
   .account {
     display: none;
   }
