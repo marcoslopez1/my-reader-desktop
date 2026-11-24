@@ -82,16 +82,33 @@ Los registros van separados por una línea `#`. Cada registro tiene 16 líneas:
 | 7 | `134` | longitud del texto subrayado |
 | 8 | `-28160` | color ARGB con signo (`-28160` = `0xFFFF9200`, naranja) |
 | 9 | `1794417490301` | fecha de creación (ms desde epoch) |
-| 10 | *(vacío)* | probablemente marca de bookmark (pendiente de confirmar) |
-| 11 | *(vacío)* | probablemente texto de la nota (pendiente de confirmar) |
-| 12 | `como os he recordado...` | texto exacto subrayado (`<BR>` para saltos de línea) |
-| 13–15 | `0` `0` `0` | flags (¿subrayado, tachado...?) |
+| 10 | *(vacío)* | marcador: título del marcador; vacío en los subrayados |
+| 11 | *(vacío)* | texto de la nota |
+| 12 | `como os he recordado...` | texto exacto subrayado (`<BR>` para saltos de línea); vacío en los marcadores |
+| 13–15 | `0` `0` `0` | `underline`, `strikethrough`, `bak` |
+
+Los nombres de las líneas 10–15 salen de la tabla `notes` de la base de datos de Moon+ (ver
+"Backups `.mrpro`"), cuyas columnas coinciden una a una con las 16 líneas del registro. Los
+marcadores tienen el texto (línea 12) vacío, longitud `0` y su título en la línea 10.
 
 El texto exacto (línea 12) permite anclar el highlight buscando el texto dentro del capítulo,
 aunque el motor de lectura cuente los caracteres distinto que Moon+.
 
-**Pendiente:** conseguir un `.an` con una nota escrita y un bookmark para confirmar las
-líneas 10, 11 y 13–15.
+**Pendiente:** confirmar con un `.an` real que contenga una nota y un marcador que Moon+ los
+escribe en las líneas 10 y 11 igual que en la base de datos.
+
+### Qué libros tienen `.an`
+
+**No todos los libros con anotaciones tienen `.an` en `Cache/`.** Comprobado el 24/11/2026:
+`Cache/` tenía 39 `.an` y el backup `.mrpro` del mismo usuario tenía anotaciones de 83 libros.
+Moon+ solo escribe el `.an` de un libro cuando sincroniza ese libro (al leerlo o anotarlo con la
+sincronización activada); las anotaciones antiguas o restauradas desde un backup se quedan solo
+en la base de datos del dispositivo. La única copia completa en Dropbox está en `Backup/`.
+
+Por eso la vista "Subrayados" (`LibraryService.listAllAnnotations`, `src/main/moonBackup.ts`)
+lee el último `.mrpro` de cada dispositivo y añade los libros que no tienen `.an`. Si un libro
+tiene `.an`, manda el `.an` (es lo más actual, y así no reaparecen subrayados borrados que sigan
+en el backup de otro dispositivo). El lector usa los del backup cuando el libro no tiene `.an`.
 
 ### Detalles observados en un `.an` real (39 registros)
 
@@ -104,9 +121,13 @@ líneas 10, 11 y 13–15.
   (línea 7): `longitud = len(texto) − 3 × nº de <BR>`.
 - Todos los números son enteros canónicos (sin ceros a la izquierda). Color siempre `-28160`.
 - Los registros están ordenados por ID (consecutivos), no por fecha de creación: hay IDs
-  posteriores con fechas más antiguas. Los IDs parecen un contador **global** de la base de datos
-  de Moon+ (no empiezan en 1 por libro), así que al crear anotaciones nuevas conviene usar un ID
-  mayor que el máximo visto en todos los `.an` (`allocateAnnotationId(…, { minId })`).
+  posteriores con fechas más antiguas. El ID es el `_id` autoincremental de la tabla `notes` de
+  la base de datos **de cada dispositivo** (no empieza en 1 por libro), así que al crear
+  anotaciones nuevas conviene usar un ID mayor que el máximo visto en todos los `.an`
+  (`allocateAnnotationId(…, { minId })`). **Ojo:** no es un ID global entre dispositivos: en dos
+  backups (tablet y móvil) la misma anotación tenía el mismo `_id` en 862 de 1159 casos y otro
+  distinto en el resto. Para reconocer la misma anotación en dos fuentes hay que comparar libro,
+  capítulo, offset, fecha y texto, no el ID.
 - El título (línea 1) puede variar entre registros del mismo libro (dos valores distintos).
 - La compresión de Moon+ (`Deflater` de Java) produce bytes distintos de los de fflate con el
   mismo nivel: el round-trip es exacto en el **texto descomprimido**, no en los bytes zlib.
@@ -194,6 +215,48 @@ Detalles observados (35 entradas):
   Las claves desconocidas se guardan en `extra` y el orden original en `keyOrder`.
 - Limitación conocida: números no enteros en claves desconocidas podrían formatearse distinto
   que en Java (`1.0` → `1`).
+
+## Backups `.mrpro` (`Backup/`)
+
+Analizados el 24/11/2026 con dos backups automáticos reales (tablet y móvil).
+
+- Nombre: `AAAA-MM-DD AUTO (<modelo del dispositivo>).mrpro`, p. ej. `2026-11-21 AUTO (SM-S921B).mrpro`.
+  **Cada dispositivo hace sus propios backups** de **su** base de datos, y no son iguales: el de
+  la tablet tenía 94 anotaciones que no estaban en el del móvil y el del móvil 18 que no estaban
+  en el de la tablet. Para tenerlo todo hay que leer el último backup de **cada** dispositivo.
+- Es un **ZIP** (`50 4B 03 04`) de unos 400 KB. Dentro, todo cuelga de `com.flyersoft.moonreaderp/`:
+  ficheros `1.tag`, `2.tag`… y un `_names.list` (texto, una ruta por línea) en el que la línea *n*
+  es la ruta original de `n.tag`. **La numeración cambia entre backups**: hay que buscar la ruta
+  en `_names.list`, no fiarse del número.
+- La ruta que interesa es `com.flyersoft.moonreaderp/databases/mrbooks.db`: una base de datos
+  **SQLite** (~1,3 MB). El resto son `shared_prefs/` (ajustes, temas, historial) y bases de
+  datos de anuncios.
+
+### Tablas de `mrbooks.db`
+
+| Tabla | Filas (ej.) | Contenido |
+|---|---|---|
+| `notes` | 1253 | **todas** las anotaciones: subrayados, notas y marcadores |
+| `books` | 35 | biblioteca (mismos campos que `books.sync`) |
+| `tmpbooks` | 284 | sin analizar (¿libros vistos/escaneados?) |
+| `statistics` | 250 | tiempo de lectura por fichero (`usedTime`, `readWords`, `dates`) |
+| `covers2` | 11 | portadas |
+
+```sql
+CREATE TABLE notes (_id integer primary key autoincrement, book text, filename text,
+  lowerFilename text, lastChapter NUMERIC, lastSplitIndex NUMERIC, lastPosition NUMERIC,
+  highlightLength NUMERIC, highlightColor NUMERIC, time NUMERIC, bookmark text, note text,
+  original text, underline NUMERIC, strikethrough NUMERIC, bak text)
+```
+
+Las columnas son, en orden, las 16 líneas de un registro `.an` (`_id` = ID, `book` = título,
+`filename`/`lowerFilename` = ruta en el dispositivo, `lastChapter`/`lastSplitIndex`/
+`lastPosition` = capítulo/subdivisión/offset, etc.). La clave del libro es el nombre de fichero
+de `lowerFilename` (sin carpeta), igual que el nombre del `.an` sin la extensión.
+
+Observado en los datos reales: libros `.epub`, `.pdf` y `.mobi`; rutas bajo
+`/sdcard/Books/MoonReader/Cloud/`, `.../Attachments/` y otras carpetas del dispositivo
+(algunos libros no están en Dropbox); anotaciones desde 2019.
 
 ## Reglas de seguridad al escribir
 

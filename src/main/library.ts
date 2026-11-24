@@ -3,12 +3,13 @@ import { dirname } from 'node:path'
 import { cacheFileName, parseBooksSync, parsePo } from '@core/moonplus'
 import type { BooksSyncEntry, MoonPosition } from '@core/moonplus/types'
 import type { BookAnnotations, FolderEntry, FolderListing, LibraryBook, OpenedBook, RemoteAnnotations, RemotePosition } from '../shared/api'
-import { BOOK_EXTENSIONS, BOOKS_FOLDER, BOOKS_SYNC_PATH, MOON_CACHE_FOLDER, MOON_FOLDER } from './config'
+import { BOOK_EXTENSIONS, BOOKS_FOLDER, BOOKS_SYNC_PATH, MOON_BACKUP_FOLDER, MOON_CACHE_FOLDER, MOON_FOLDER } from './config'
 import type { DropboxClient, DropboxEntry, DropboxFileMetadata } from './dropbox/client'
 import { dropboxContentHash } from './dropbox/contentHash'
 import { DropboxError, DropboxNetworkError } from './dropbox/errors'
 import type { SyncLog } from './log'
 import { moonAnnotationsFromAn, parseMoonAn } from './moonAnnotations'
+import { bookKeyFromPath, extractMrbooksDb, latestBackupPerDevice, mergeBackupBooks, readBackupNotes } from './moonBackup'
 import type { BookCache } from './storage/bookCache'
 
 export interface LibraryServiceOptions {
@@ -77,6 +78,10 @@ export class LibraryService {
   private booksSync: { rev: string; byFilename: Map<string, BooksSyncEntry> } | null = null
   /** `.an` ya leídos para la vista "Subrayados", por ruta en minúsculas y rev. */
   private readonly allAnnotations = new Map<string, { rev: string; value: BookAnnotations | null }>()
+  /** Backups `.mrpro` ya leídos (libros con subrayados), por ruta en minúsculas y rev. */
+  private readonly backups = new Map<string, { rev: string; books: BookAnnotations[] }>()
+  /** Subrayados de los últimos backups de todos los dispositivos, ya juntados (`null` si aún no se han leído). */
+  private backupBooks: Map<string, BookAnnotations> | null = null
   /** `.po` ya leídos, por ruta en minúsculas (se reutilizan si el rev no cambia). */
   private readonly positions = new Map<string, CachedPosition>()
 
@@ -216,22 +221,81 @@ export class LibraryService {
     try {
       return await this.log.track('an:read', path, async () => {
         const dl = await this.client.download(path)
-        if (!dl) return null
+        if (!dl) return this.backupAnnotationsFor(bookFilename)
         const annotations = moonAnnotationsFromAn(dl.bytes)
-        return { source: 'dropbox' as const, serverModified: dl.serverModified, annotations }
-      }, (r) => (r ? `${r.annotations.length} subrayados` : 'no existe'))
+        return { source: 'dropbox' as const, origin: 'cache' as const, serverModified: dl.serverModified, annotations }
+      }, (r) => (r ? `${r.annotations.length} subrayados${r.origin === 'backup' ? ' (backup)' : ''}` : 'no existe'))
     } catch (err) {
-      if (err instanceof DropboxNetworkError) return null
+      if (err instanceof DropboxNetworkError) return this.backupBooks ? this.backupAnnotationsFor(bookFilename) : null
       this.log.write({ op: 'an:parse', path, ok: false, error: String((err as Error).message) })
       return null
     }
   }
 
+  /** Subrayados de un libro sacados de los backups (para libros sin `.an`). */
+  private async backupAnnotationsFor(bookFilename: string): Promise<RemoteAnnotations | null> {
+    const books = this.backupBooks ?? (await this.loadBackupBooks().catch(() => null))
+    const b = books?.get(bookKeyFromPath(bookFilename))
+    if (!b || !b.annotations.length) return null
+    return { source: 'dropbox', origin: 'backup', serverModified: b.serverModified, annotations: b.annotations }
+  }
+
   /**
-   * Todos los `.an` de Moon+ (uno por libro), para la vista "Subrayados". Solo se descargan los
-   * que han cambiado (por rev). Sin conexión, los últimos leídos. Los `.an` ilegibles se omiten.
+   * Lee el último backup `.mrpro` de cada dispositivo (solo los que han cambiado, por rev) y junta
+   * sus subrayados por libro. Los backups ilegibles se omiten. Lanza `DropboxNetworkError` sin conexión.
+   */
+  private async loadBackupBooks(): Promise<Map<string, BookAnnotations>> {
+    return this.log.track('backup:read', MOON_BACKUP_FOLDER, async () => {
+      const entries = await this.client.listFolder(MOON_BACKUP_FOLDER)
+      const files = latestBackupPerDevice((entries ?? []).filter((e): e is DropboxFileMetadata => e.tag === 'file'))
+      const seen = new Set<string>()
+      const perDevice = await mapLimit(files, 2, async (f) => {
+        seen.add(f.pathLower)
+        const hit = this.backups.get(f.pathLower)
+        if (hit && hit.rev === f.rev) return hit.books
+        let books: BookAnnotations[] = []
+        try {
+          const dl = await this.client.download(f.pathDisplay)
+          if (dl) books = await readBackupNotes(extractMrbooksDb(dl.bytes), dl.serverModified)
+        } catch (err) {
+          if (err instanceof DropboxNetworkError) throw err
+          this.log.write({ op: 'backup:parse', path: f.pathDisplay, ok: false, error: String((err as Error).message) })
+        }
+        this.backups.set(f.pathLower, { rev: f.rev, books })
+        return books
+      })
+      for (const key of [...this.backups.keys()]) if (!seen.has(key)) this.backups.delete(key)
+      const merged = new Map(mergeBackupBooks(perDevice).map((b) => [b.bookKey, b]))
+      this.backupBooks = merged
+      return merged
+    }, (r) => `${r.size} libros con subrayados en los backups`)
+  }
+
+  /**
+   * Subrayados de Moon+ de todos los libros, para la vista "Subrayados": los `.an` de `Cache/` (uno
+   * por libro) y, para los libros que no tienen `.an`, los de los backups `.mrpro` (Moon+ solo
+   * escribe el `.an` de los libros que sincroniza; el resto solo está en su base de datos).
+   * Solo se descarga lo que ha cambiado (por rev). Sin conexión, lo último leído. Los ficheros
+   * ilegibles se omiten.
    */
   async listAllAnnotations(): Promise<BookAnnotations[]> {
+    const fromCache = await this.listCacheAnnotations()
+    // Libros con un `.an` legible (aunque esté vacío): ese `.an` manda sobre los backups.
+    const withAn = new Set([...this.allAnnotations.values()].flatMap((x) => (x.value ? [x.value.bookKey] : [])))
+    let backup: Map<string, BookAnnotations> | null
+    try {
+      backup = await this.loadBackupBooks()
+    } catch (err) {
+      // Sin conexión, lo último leído; si un backup falla, al menos se muestran los `.an`.
+      if (!(err instanceof DropboxNetworkError)) this.log.write({ op: 'backup:read', ok: false, error: String((err as Error).message) })
+      backup = this.backupBooks
+    }
+    const extra = [...(backup?.values() ?? [])].filter((b) => !withAn.has(b.bookKey) && b.annotations.length > 0)
+    return [...fromCache, ...extra]
+  }
+
+  /** Todos los `.an` de `Cache/` con subrayados. */
+  private async listCacheAnnotations(): Promise<BookAnnotations[]> {
     try {
       return await this.log.track('an:listAll', MOON_CACHE_FOLDER, async () => {
         const entries = await this.client.listFolder(MOON_CACHE_FOLDER)
@@ -248,6 +312,7 @@ export class LibraryService {
               const { bookTitle, annotations } = parseMoonAn(dl.bytes)
               value = {
                 source: 'dropbox',
+                origin: 'cache',
                 serverModified: dl.serverModified,
                 annotations,
                 bookKey: f.name.slice(0, -'.an'.length).toLowerCase(),

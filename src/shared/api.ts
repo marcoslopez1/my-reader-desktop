@@ -51,6 +51,11 @@ export interface MoonAnnotation {
 
 export interface RemoteAnnotations {
   source: 'dropbox' | 'local'
+  /**
+   * De qué fichero de Moon+ salen: el `.an` del libro (`cache`, por defecto) o, si el libro no
+   * tiene `.an`, la base de datos de los backups `.mrpro` (`backup`).
+   */
+  origin?: 'cache' | 'backup'
   /** Cuándo lo escribió Moon+ (`server_modified` o fecha de modificación del fichero). */
   serverModified: string
   annotations: MoonAnnotation[]
@@ -115,7 +120,10 @@ export interface Api {
     listFolder(path: string): Promise<FolderListing>
   }
   annotations: {
-    /** Todos los `.an` de Moon+ en Dropbox, uno por libro. `[]` sin sesión. */
+    /**
+     * Subrayados de Moon+ en Dropbox, uno por libro: los `.an` de `Cache/` y, para los libros sin
+     * `.an`, los del último backup `.mrpro` de cada dispositivo. `[]` sin sesión.
+     */
     listAll(): Promise<BookAnnotations[]>
   }
   sync: {
@@ -123,7 +131,10 @@ export interface Api {
     getPosition(bookFilename: string): Promise<RemotePosition | null>
     /** Busca el `.po` de Moon+ junto a un libro abierto desde disco; `null` si no hay. */
     getLocalPosition(bookPath: string): Promise<RemotePosition | null>
-    /** Lee el `.an` (subrayados de Moon+) del libro en Dropbox; `null` si no existe. */
+    /**
+     * Lee el `.an` (subrayados de Moon+) del libro en Dropbox; si no existe, sus subrayados de los
+     * backups `.mrpro`; `null` si no hay ninguno.
+     */
     getAnnotations(bookFilename: string): Promise<RemoteAnnotations | null>
     /** Busca el `.an` de Moon+ junto a un libro abierto desde disco; `null` si no hay. */
     getLocalAnnotations(bookPath: string): Promise<RemoteAnnotations | null>

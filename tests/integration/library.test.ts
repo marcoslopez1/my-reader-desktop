@@ -10,6 +10,7 @@ import { WriteGuardedClient } from '../../src/main/dropbox/writeGuard'
 import { LibraryService, mapLimit } from '../../src/main/library'
 import { MemorySyncLog } from '../../src/main/log'
 import { BookCache } from '../../src/main/storage/bookCache'
+import { mrproBytes } from '../helpers/mrpro'
 
 const SEED = resolve(import.meta.dirname, '../../fixtures/dropbox')
 const FARO = '/Apps/Books/El faro del norte - Lucía Martín.epub'
@@ -303,5 +304,58 @@ describe('LibraryService.browse', () => {
     fake.putFile('/Libros/Ensayo/Libro.epub', 'contenido')
     const book = await service().open('/Libros/Ensayo/Libro.epub')
     expect(book).toMatchObject({ filename: 'Libro.epub', dropboxPath: '/Libros/Ensayo/Libro.epub' })
+  })
+})
+const BACKUP = '/Apps/Books/.Moon+/Backup'
+
+describe('LibraryService: subrayados de los backups .mrpro', () => {
+  it('añade los libros sin .an a partir del último backup de cada dispositivo', async () => {
+    fake.putFile(`${CACHE}/el faro del norte - lucía martín.epub.an`, anBytes('El faro del norte', ['uno']))
+    // El faro también está en el backup, pero manda su .an.
+    fake.putFile(`${BACKUP}/2026-11-10 AUTO (SM-X110).mrpro`, await mrproBytes([{ id: 1, file: 'Viejo.epub', text: 'antiguo' }]), { serverModified: Date.parse('2026-11-10T00:00:00Z') })
+    fake.putFile(
+      `${BACKUP}/2026-11-17 AUTO (SM-X110).mrpro`,
+      await mrproBytes([
+        { id: 1, file: 'El faro del norte - Lucía Martín.epub', text: 'del backup' },
+        { id: 2, file: 'Tablet.epub', title: 'Libro de la tablet', text: 'a' },
+        { id: 3, file: 'Común.pdf', text: 'compartido', time: 5 },
+      ]),
+      { serverModified: Date.parse('2026-11-17T00:00:00Z') },
+    )
+    fake.putFile(
+      `${BACKUP}/2026-11-21 AUTO (SM-S921B).mrpro`,
+      await mrproBytes([
+        { id: 8, file: 'Común.pdf', text: 'compartido', time: 5, offset: 30 },
+        { id: 9, file: 'Común.pdf', text: 'solo móvil' },
+      ], 5),
+      { serverModified: Date.parse('2026-11-21T00:00:00Z') },
+    )
+    const s = service()
+    const list = await s.listAllAnnotations()
+    const byKey = Object.fromEntries(list.map((b) => [b.bookKey, b]))
+    expect(Object.keys(byKey).sort()).toEqual(['común.pdf', 'el faro del norte - lucía martín.epub', 'tablet.epub'])
+    expect(byKey['el faro del norte - lucía martín.epub']!.annotations.map((a) => a.text)).toEqual(['uno'])
+    expect(byKey['el faro del norte - lucía martín.epub']!.origin).toBe('cache')
+    expect(byKey['tablet.epub']).toMatchObject({ origin: 'backup', bookTitle: 'Libro de la tablet' })
+    expect(byKey['común.pdf']!.annotations.map((a) => a.text).sort()).toEqual(['compartido', 'solo móvil'])
+    // El backup antiguo de la tablet no se descarga.
+    expect(downloads().some((p) => p?.includes('2026-11-10'))).toBe(false)
+
+    // Los backups no se vuelven a descargar si no cambian.
+    const before = downloads().filter((p) => p?.endsWith('.mrpro')).length
+    await s.listAllAnnotations()
+    expect(downloads().filter((p) => p?.endsWith('.mrpro')).length).toBe(before)
+
+    // El lector también los encuentra para un libro sin .an.
+    expect(await s.getAnnotations('Tablet.epub')).toMatchObject({ origin: 'backup', annotations: [{ text: 'a' }] })
+    expect(await s.getAnnotations('Nada.epub')).toBeNull()
+  })
+
+  it('un backup ilegible no impide ver los .an', async () => {
+    fake.putFile(`${CACHE}/bueno.epub.an`, anBytes('Bueno', ['hola']))
+    fake.putFile(`${BACKUP}/2026-11-21 AUTO (SM-S921B).mrpro`, 'no es un zip')
+    const list = await service().listAllAnnotations()
+    expect(list.map((b) => b.bookKey)).toEqual(['bueno.epub'])
+    expect(log.entries.some((e) => e.op === 'backup:parse' && !e.ok)).toBe(true)
   })
 })
