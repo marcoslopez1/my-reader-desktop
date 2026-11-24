@@ -1,0 +1,71 @@
+name: Release
+
+# Al subir una etiqueta de versión (p. ej. `git tag v0.1.0 && git push origin v0.1.0`) se generan
+# el instalador y la versión portable para Windows y se publican en la pestaña "Releases".
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # La App key de Dropbox (pública en una app PKCE, pero no se guarda en el repo) viene del
+      # secreto DROPBOX_APP_KEY del repositorio: Settings → Secrets and variables → Actions.
+      - name: Comprobar la App key de Dropbox
+        shell: bash
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: |
+          if [ -z "$DROPBOX_APP_KEY" ]; then
+            echo "::error::Falta el secreto DROPBOX_APP_KEY: sin él la app no podría conectar con Dropbox."
+            exit 1
+          fi
+
+      - name: Comprobar que la versión coincide con la etiqueta
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          pkg="v$(node -p "require('./package.json').version")"
+          if [ "$pkg" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con la versión de package.json ($pkg)."
+            exit 1
+          fi
+
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Empaquetar
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: npm run dist
+
+      - name: Prueba de humo del ejecutable
+        run: npx playwright test tests/e2e/packaged.spec.ts
+
+      - name: Publicar la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: My Reader ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/*.exe
+
+      - name: Guardar los ejecutables (ejecución manual)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-reader-windows
+          path: release/*.exe

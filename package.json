@@ -2,6 +2,8 @@
   "name": "my-reader-desktop",
   "version": "0.1.0",
   "private": true,
+  "author": "marcoslopez1",
+  "homepage": "https://github.com/marcoslopez1/my-reader-desktop",
   "description": "Lector de ebooks para Windows sincronizado con Moon+ Reader a través de Dropbox",
   "main": "out/main/index.js",
   "type": "module",
@@ -15,13 +17,11 @@
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
     "fixtures": "node scripts/make-fixtures.mjs",
-    "dist": "npm run build && electron-builder --win"
+    "icon": "electron scripts/make-icon.cjs",
+    "dist": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
-    "fflate": "^0.8.3",
-    "foliate-js": "github:johnfactotum/foliate-js#78914aef4466eb960965702401634c2cb348e9b1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -35,8 +35,11 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "fast-check": "^4.11.0",
+    "foliate-js": "github:johnfactotum/foliate-js#78914aef4466eb960965702401634c2cb348e9b1",
     "happy-dom": "^21.0.4",
     "jszip": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

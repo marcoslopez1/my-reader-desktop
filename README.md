@@ -11,6 +11,16 @@ Lector de ebooks para Windows que comparte la biblioteca y la sincronización de
 - Sincronizar **highlights, notas y bookmarks** en los dos sentidos.
 - Lanzarse desde un acceso directo en el escritorio de Windows.
 
+## Instalar
+
+Descarga el último ejecutable desde la pestaña **[Releases](https://github.com/marcoslopez1/my-reader-desktop/releases)**:
+
+- **`My Reader Setup <versión>.exe`**: instalador. Crea accesos directos en el escritorio y en el menú Inicio.
+- **`My Reader <versión> portable.exe`**: se abre con doble clic, sin instalar.
+
+Los ejecutables no están firmados, así que la primera vez Windows SmartScreen puede avisar:
+pulsa «Más información» → «Ejecutar de todas formas».
+
 ## Estado
 
 En desarrollo. Plan y fases en [docs/plan.md](docs/plan.md); formato de sincronización en
@@ -40,4 +50,13 @@ En desarrollo. Plan y fases en [docs/plan.md](docs/plan.md); formato de sincroni
 | `npm run test:e2e` | Compila y lanza los tests extremo a extremo (Playwright + Electron) |
 | `npm run typecheck` | Comprobación de tipos |
 | `npm run fixtures` | Regenera los EPUB de prueba de `fixtures/books/` |
-| `npm run dist` | Genera el instalador de Windows |
+| `npm run dist` | Genera en `release/` el instalador y la versión portable para Windows |
+| `npm run icon` | Regenera `resources/icon.ico` y `icon.png` desde `resources/icon.svg` |
+
+## Publicar una versión
+
+1. Sube la versión en `package.json` (p. ej. `0.2.0`) y haz commit.
+2. Crea y sube la etiqueta: `git tag v0.2.0` y `git push origin v0.2.0`.
+3. GitHub Actions (`.github/workflows/release.yml`) pasa las pruebas, empaqueta, prueba el ejecutable y publica la Release con los dos `.exe`.
+
+Requiere el secreto `DROPBOX_APP_KEY` en el repositorio (Settings → Secrets and variables → Actions).

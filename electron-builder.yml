@@ -1,0 +1,37 @@
+# Empaquetado para Windows (npm run dist). Genera en release/:
+#   - "My Reader Setup <versión>.exe": instalador con acceso directo en el escritorio y en Inicio.
+#   - "My Reader <versión> portable.exe": se abre con doble clic, sin instalar.
+appId: io.github.marcoslopez1.myreader
+productName: My Reader
+copyright: Copyright © 2026 marcoslopez1
+
+directories:
+  buildResources: resources
+  output: release
+
+# Solo lo compilado por electron-vite (out/) y las dependencias de producción (fflate).
+files:
+  - out/**
+  - package.json
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: My Reader
+  artifactName: My Reader Setup ${version}.${ext}
+  installerLanguages: [es_ES]
+  language: '3082'
+
+portable:
+  artifactName: My Reader ${version} portable.${ext}

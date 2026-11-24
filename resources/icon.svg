@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Icono de My Reader: libro abierto con una luna (guiño a Moon+ Reader). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f08c1a"/>
+      <stop offset="1" stop-color="#c96a00"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <!-- Luna -->
+  <path transform="translate(38 -6) scale(0.8)" d="M176 44a30 30 0 1 0 30 40 24 24 0 1 1-30-40z" fill="#fff4e0"/>
+  <!-- Libro abierto -->
+  <path d="M128 108c-20-14-48-18-76-14v92c28-4 56 0 76 14z" fill="#ffffff"/>
+  <path d="M128 108c20-14 48-18 76-14v92c-28-4-56 0-76 14z" fill="#fff4e0"/>
+  <path d="M128 108v92" stroke="#c96a00" stroke-width="5" stroke-linecap="round"/>
+  <g stroke="#e9b77a" stroke-width="5" stroke-linecap="round">
+    <path d="M70 120c16-2 30 0 42 5"/>
+    <path d="M70 140c16-2 30 0 42 5"/>
+    <path d="M70 160c16-2 30 0 42 5"/>
+    <path d="M186 120c-16-2-30 0-42 5"/>
+    <path d="M186 140c-16-2-30 0-42 5"/>
+  </g>
+</svg>
