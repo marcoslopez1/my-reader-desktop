@@ -41,7 +41,10 @@ function nearest(hay: string, needle: string, near: number): number {
 /**
  * Sitúa los subrayados de Moon+ en el libro. El offset de Moon+ puede diferir unos caracteres del
  * nuestro (ver docs/moonplus-sync-format.md), así que se busca el **texto exacto** del subrayado
- * alrededor de ese offset; si no aparece, su principio; y si tampoco, se usa el offset tal cual.
+ * alrededor de ese offset; si no aparece, su principio. Si tampoco, se busca el texto exacto en
+ * toda la sección y después en las demás (de la más cercana a la más lejana): así, si algún libro
+ * numera los capítulos de forma que no sabemos interpretar, el subrayado no se dibuja en otro
+ * capítulo. Solo si el texto no aparece en ningún sitio se usa el offset tal cual.
  * Los que no se pueden situar (capítulo inexistente) se omiten.
  */
 export async function resolveMoonHighlights(v: View, list: MoonAnnotation[]): Promise<MoonHighlight[]> {
@@ -50,13 +53,35 @@ export async function resolveMoonHighlights(v: View, list: MoonAnnotation[]): Pr
     if (!docs.has(i)) docs.set(i, Promise.resolve(v.book.sections[i]?.createDocument?.()).catch(() => undefined))
     return docs.get(i)!
   }
+  const texts = new Map<number, string>()
+  const textOf = async (i: number) => {
+    if (!texts.has(i)) {
+      const doc = await loadDoc(i)
+      texts.set(i, doc?.body ? MOON_TEXT.buildIndex!(doc.body).text : '')
+    }
+    return texts.get(i)!
+  }
+  /** Sección (distinta de `from`, de la más cercana a la más lejana) que contiene `needle`. */
+  const findElsewhere = async (needle: string, from: number) => {
+    const n = v.book.sections.length
+    for (let d = 1; d < n; d++) {
+      for (const i of [from - d, from + d]) {
+        if (i < 0 || i >= n) continue
+        const k = (await textOf(i)).indexOf(needle)
+        if (k !== -1) return { section: i, start: k }
+      }
+    }
+    return null
+  }
+
   const out: MoonHighlight[] = []
   for (const m of list) {
     const t = moonTarget(v, m)
     if (t.section == null) continue
-    const doc = await loadDoc(t.section)
+    let section = t.section
+    const doc = await loadDoc(section)
     if (!doc?.body) continue
-    const text = MOON_TEXT.buildIndex!(doc.body).text
+    const text = await textOf(section)
     const expected = anchorOffset(doc, t.anchor) + m.offset
 
     let start = nearest(text, m.text, expected)
@@ -67,16 +92,28 @@ export async function resolveMoonHighlights(v: View, list: MoonAnnotation[]): Pr
       length = m.length
       anchoring = 'principio'
     }
+    if (start === -1 && m.text) {
+      length = m.text.length
+      anchoring = 'texto'
+      start = text.indexOf(m.text)
+      if (start === -1) {
+        const found = await findElsewhere(m.text, section)
+        if (found) ({ section, start } = found)
+      }
+    }
     if (start === -1) {
       start = expected
+      length = m.length
       anchoring = 'offset'
     }
-    const range = sectionOffsetToTextRange(doc, start, length)
+    const target = section === t.section ? doc : await loadDoc(section)
+    if (!target) continue
+    const range = sectionOffsetToTextRange(target, start, length)
     out.push({
       id: `moon:${m.id}`,
       kind: 'highlight',
-      cfi: v.getCFI(t.section, range),
-      sectionIndex: t.section,
+      cfi: v.getCFI(section, range),
+      sectionIndex: section,
       charOffset: start,
       length,
       text: m.text,

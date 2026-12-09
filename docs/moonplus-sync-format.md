@@ -161,6 +161,21 @@ enlace), no desde el principio del fichero. Comprobado con dos libros:
   anclas). Los 5 subrayados (capítulos 3, 22, 25, 35 y 44) caen a 1–10 caracteres de
   `ancla de la entrada + offset`. Con "un capítulo por fichero" caían en otro sitio.
 
+**Secciones antes de la primera entrada del índice** (descubierto el 09/12/2026): si el índice no
+empieza en la primera sección del spine, Moon+ cuenta cada sección inicial como un capítulo propio,
+antes de las entradas del índice. Caso real: EPUB 2 con spine `cover.xhtml`, `portadilla.xhtml`, …
+y un índice de 107 entradas que empieza en `portadilla.xhtml` (sección 1). El `.po` (`70@0`) y un
+subrayado nuevo del capítulo 70 estaban en la entrada **69** del índice (el texto subrayado en el
+móvil está en ese fichero). Antes de tenerlo en cuenta, la app abría la posición y dibujaba los
+subrayados **un capítulo más adelante**. En los otros libros vistos la primera entrada apunta a la
+sección 0, por eso no se notaba. Las secciones que faltan en el índice *entre* dos entradas no
+cuentan como capítulo. **Sin verificar:** con varias secciones iniciales, si cada una es un capítulo
+(lo que hace la app) o se agrupan en uno.
+
+Por si algún libro numera los capítulos de otra forma, el lector busca el texto exacto de cada
+subrayado en toda la sección y después en las demás antes de dibujarlo en el offset tal cual
+(`resolveMoonHighlights`, `src/renderer/src/reader/moonAnnotations.ts`).
+
 Si un libro no tiene índice, se usa capítulo = sección del spine. Implementado en
 `src/core/locator/chapters.ts` y `anchorOffset` / `goToSectionOffset` de `reader/locator.ts`.
 **Offset.** Caracteres (unidades UTF-16) del texto de la sección construido así:

@@ -11,12 +11,23 @@
  *    subrayados de los capítulos 3, 22, 25, 35 y 44 caen a 1–10 caracteres de
  *    `ancla de la entrada + offset`.
  *
+ * **Secciones antes de la primera entrada del índice.** Si el índice no empieza en la primera
+ * sección del spine (p. ej. una portada `cover.xhtml` que no está en el índice), Moon+ cuenta
+ * cada una de esas secciones iniciales como un capítulo propio, antes de las entradas del índice.
+ * Comprobado el 09/12/2026 con un EPUB cuyo spine empieza por la portada y cuyo índice empieza en
+ * la sección 1: el `.po` y un subrayado del capítulo 70 de Moon+ están en la entrada 69 del
+ * índice. Sin esto, todo el libro se desplazaba un capítulo hacia delante. Las secciones que
+ * faltan en el índice *entre* dos entradas no cuentan (comprobado con dos libros).
+ * Sin verificar: con varias secciones iniciales, si cada una es un capítulo o se agrupan en uno.
+ *
  * Si el libro no tiene índice, capítulo = sección del spine (offset desde el principio).
  * Ver docs/moonplus-sync-format.md.
  */
 export interface ChapterMap {
   /** Número de capítulos de Moon+. */
   readonly count: number
+  /** Secciones del spine antes de la primera entrada del índice: capítulos `0 … leading - 1`. */
+  readonly leading: number
   /** `true` si se usa el índice; `false` si, a falta de índice, capítulo = sección. */
   readonly fromToc: boolean
   /**
@@ -47,21 +58,28 @@ export function buildChapterMap(tocSections: Iterable<number | null | undefined>
   if (!fromToc) {
     return {
       count: sectionCount,
+      leading: 0,
       fromToc,
       locate: (ch) => (Number.isInteger(ch) && ch >= 0 && ch < sectionCount ? { section: ch, entry: null } : null),
       toChapter: (section, offset) => ({ chapter: section, offset, exact: true }),
     }
   }
 
+  // Secciones iniciales que no están en el índice (portada…): un capítulo cada una.
+  const leading = entries.find((s) => s != null)!
+
   return {
-    count: entries.length,
+    count: leading + entries.length,
+    leading,
     fromToc,
     locate: (ch) => {
       if (!Number.isInteger(ch) || ch < 0) return null
-      const section = entries[ch]
-      return section == null ? null : { section, entry: ch }
+      if (ch < leading) return { section: ch, entry: null }
+      const section = entries[ch - leading]
+      return section == null ? null : { section, entry: ch - leading }
     },
     toChapter: (section, offset, anchorAt) => {
+      if (section < leading) return { chapter: section, offset, exact: true }
       let best: { chapter: number; offset: number } | null = null
       let first: number | null = null
       let previous: number | null = null
@@ -73,9 +91,12 @@ export function buildChapterMap(tocSections: Iterable<number | null | undefined>
         const at = anchorAt(i)
         if (at <= offset && (!best || at >= offset - best.offset)) best = { chapter: i, offset: offset - at }
       })
-      if (best) return { ...(best as { chapter: number; offset: number }), exact: true }
-      if (first != null) return { chapter: first, offset: 0, exact: false }
-      return { chapter: previous ?? 0, offset: 0, exact: false }
+      if (best) {
+        const b = best as { chapter: number; offset: number }
+        return { chapter: b.chapter + leading, offset: b.offset, exact: true }
+      }
+      if (first != null) return { chapter: first + leading, offset: 0, exact: false }
+      return { chapter: (previous ?? 0) + leading, offset: 0, exact: false }
     },
   }
 }
