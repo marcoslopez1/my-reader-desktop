@@ -9,6 +9,29 @@ export const TABS: { id: MainTab; shortcut: string }[] = [
   { id: 'explorar', shortcut: 'Ctrl+3' },
 ]
 
+/**
+ * Icono de cada pestaña, relleno y en `currentColor` para seguir el color del texto.
+ * El de Dropbox es su glifo oficial (las cinco "cajas" en rombo).
+ */
+function TabIcon({ id }: { id: MainTab }) {
+  return (
+    <svg className="tabs__icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden fill="currentColor">
+      {id === 'biblioteca' && (
+        <>
+          <rect x="3" y="4" width="4" height="15.5" rx="1" />
+          <rect x="8.5" y="7" width="4" height="12.5" rx="1" />
+          <rect x="14" y="4" width="4" height="15.5" rx="1" transform="rotate(15 14 19.5)" />
+          <rect x="2" y="20.5" width="20" height="1.6" rx="0.8" />
+        </>
+      )}
+      {id === 'subrayados' && <path d="M12 2l2.81 6.63L22 9.24l-5.46 4.73L18.18 21 12 17.27 5.82 21l1.64-7.03L2 9.24l7.19-.61z" />}
+      {id === 'explorar' && (
+        <path d="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z" />
+      )}
+    </svg>
+  )
+}
+
 interface Props {
   tab: MainTab
   onTab(tab: MainTab): void
@@ -38,6 +61,7 @@ export function AppHeader({ tab, onTab, auth, settingsOpen, onOpenLocal, onSignI
             title={`${t.header.tabs[tb.id]} (${tb.shortcut})`}
             data-testid={`tab-${tb.id}`}
           >
+            <TabIcon id={tb.id} />
             {t.header.tabs[tb.id]}
           </button>
         ))}

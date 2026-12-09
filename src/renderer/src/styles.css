@@ -207,6 +207,12 @@ textarea {
   cursor: pointer;
   color: var(--muted);
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tabs__icon {
+  flex: none;
 }
 .tabs__tab:hover {
   color: var(--fg);
