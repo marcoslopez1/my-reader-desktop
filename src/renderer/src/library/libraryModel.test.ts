@@ -89,8 +89,17 @@ describe('filterAndSort', () => {
   it('categorías ordenadas y sin repetir', () => {
     expect(categoriesOf(items)).toEqual(['Ensayo', 'Fantasía'])
   })
-  it('seguir leyendo: abiertos y sin terminar', () => {
-    expect(continueReading(items).map((i) => i.title)).toEqual(['Libro local', 'El árbol'])
+  it('seguir leyendo: abiertos, más recientes primero, incluidos los terminados', () => {
+    // "Beta" está al 100 % y sigue apareciendo.
+    expect(continueReading(items).map((i) => i.title)).toEqual(['Libro local', 'El árbol', 'Beta'])
+  })
+  it('seguir leyendo: sin tope de 6, todos los abiertos', () => {
+    const many = mergeLibrary(
+      [],
+      Array.from({ length: 20 }, (_, n) => recent({ key: `l${n}.epub`, title: `L${n}`, lastOpened: n })),
+    )
+    expect(continueReading(many)).toHaveLength(20)
+    expect(continueReading(many, 3).map((i) => i.title)).toEqual(['L19', 'L18', 'L17'])
   })
   it('fold', () => {
     expect(fold('Ñandú ÁRBOL')).toBe('nandu arbol')

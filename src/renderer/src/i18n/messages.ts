@@ -50,6 +50,8 @@ export const es = {
   },
   library: {
     continueReading: 'Seguir leyendo',
+    shelfPrev: 'Ver libros anteriores',
+    shelfNext: 'Ver más libros',
     search: 'Buscar por título o autor…',
     searchLabel: 'Buscar en la biblioteca',
     sortBy: 'Ordenar por',
@@ -61,6 +63,11 @@ export const es = {
     grid: 'Cuadrícula',
     list: 'Lista',
     allBooks: 'Todos los libros',
+    allBooksHint: (dropbox: boolean): string =>
+      dropbox
+        ? 'Tus libros de Dropbox (los mismos que ve Moon+ Reader) y los ficheros que has abierto desde este equipo.'
+        : 'Los ficheros que has abierto desde este equipo. Conecta Dropbox para ver también tus libros de Moon+ Reader.',
+    count: (shown: number, total: number) => (shown === total ? `${total} ${total === 1 ? 'libro' : 'libros'}` : `${shown} de ${total}`),
     loading: 'Cargando biblioteca…',
     empty: 'Todavía no hay libros.',
     emptyHint: (signedOut: boolean) =>
@@ -68,6 +75,8 @@ export const es = {
     noResults: 'Ningún libro coincide con la búsqueda o los filtros.',
     unknownAuthor: 'Autor desconocido',
     localFile: 'Fichero local',
+    columns: { title: 'Título', author: 'Autor', lastOpened: 'Última lectura', progress: 'Progreso', source: 'Origen' },
+    neverOpened: 'Nunca',
     unfavorite: 'Quitar de favoritos',
     favorite: 'Marcar como favorito',
     forget: 'Quitar de recientes',
@@ -283,6 +292,8 @@ export const en: Messages = {
   },
   library: {
     continueReading: 'Continue reading',
+    shelfPrev: 'Show previous books',
+    shelfNext: 'Show more books',
     search: 'Search by title or author…',
     searchLabel: 'Search the library',
     sortBy: 'Sort by',
@@ -294,6 +305,11 @@ export const en: Messages = {
     grid: 'Grid',
     list: 'List',
     allBooks: 'All books',
+    allBooksHint: (dropbox) =>
+      dropbox
+        ? 'Your Dropbox books (the same ones Moon+ Reader sees) and the files you have opened from this computer.'
+        : 'The files you have opened from this computer. Connect Dropbox to also see your Moon+ Reader books.',
+    count: (shown, total) => (shown === total ? `${total} ${total === 1 ? 'book' : 'books'}` : `${shown} of ${total}`),
     loading: 'Loading library…',
     empty: 'No books yet.',
     emptyHint: (signedOut) =>
@@ -301,6 +317,8 @@ export const en: Messages = {
     noResults: 'No books match your search or filters.',
     unknownAuthor: 'Unknown author',
     localFile: 'Local file',
+    columns: { title: 'Title', author: 'Author', lastOpened: 'Last read', progress: 'Progress', source: 'Source' },
+    neverOpened: 'Never',
     unfavorite: 'Remove from favorites',
     favorite: 'Add to favorites',
     forget: 'Remove from recent',

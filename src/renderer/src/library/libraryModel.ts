@@ -124,10 +124,14 @@ export function categoriesOf(items: LibraryItem[]): string[] {
   return [...new Set(items.flatMap((i) => i.categories))].sort(collator.compare)
 }
 
-/** Fila "Seguir leyendo": abiertos alguna vez y sin terminar, más recientes primero. */
-export function continueReading(items: LibraryItem[], max = 6): LibraryItem[] {
+/**
+ * Fila "Seguir leyendo": abiertos alguna vez, más recientes primero. Incluye los terminados
+ * (100 %): un libro recién acabado no debe desaparecer de la fila. Sin tope propio: muestra todos
+ * los recientes que la app recuerda (`MAX_RECENT`); la fila se desplaza en horizontal.
+ */
+export function continueReading(items: LibraryItem[], max = Infinity): LibraryItem[] {
   return items
-    .filter((i) => i.lastOpened != null && (i.progress ?? 0) < 100)
+    .filter((i) => i.lastOpened != null)
     .sort(compareBy.recientes)
     .slice(0, max)
 }

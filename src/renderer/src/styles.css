@@ -287,6 +287,10 @@ textarea {
 
 /* ─── Biblioteca ─── */
 .library {
+  /* Columnas de la vista de lista (cabecera fija y filas): título, autor, última lectura, progreso, origen. */
+  --list-cols: minmax(0, 3fr) minmax(0, 1.6fr) 130px 150px 100px;
+  --list-cover: 44px;
+  --list-actions: 76px;
   height: 100%;
   overflow: auto;
   padding: 20px 28px 40px;
@@ -296,7 +300,32 @@ textarea {
   flex-wrap: wrap;
   gap: 12px 18px;
   align-items: center;
-  margin: 8px 0 16px;
+  margin: 8px 0 12px;
+}
+/* Título "Todos los libros", filtros y cabecera de la tabla: se quedan arriba al desplazar. */
+.library__sticky {
+  position: sticky;
+  top: -20px; /* el padding superior de .library: así pega justo en el borde */
+  z-index: 2;
+  background: var(--bg);
+  padding-top: 20px;
+  margin-top: -20px;
+  margin-bottom: 8px;
+}
+.library__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.library__heading h2 {
+  margin-bottom: 2px;
+}
+.library__heading .muted {
+  font-size: 12px;
+}
+.library__hint {
+  margin: 0 0 4px;
+  font-size: 12px;
 }
 .library__toolbar select,
 .library__search {
@@ -314,12 +343,43 @@ textarea {
   font-size: 16px;
   margin: 8px 0 12px;
 }
+.shelf-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+/* Barra horizontal nativa (la misma que la vertical); el trackpad la mueve deslizando a los lados. */
 .shelf {
   display: flex;
   gap: 16px;
   overflow-x: auto;
-  padding-bottom: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 10px;
+  scroll-padding-inline: 4px;
+}
+.shelf__arrow {
+  position: absolute;
+  top: 110px; /* a media altura de la portada */
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--fg);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  z-index: 1;
+}
+.shelf__arrow:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.shelf__arrow--prev {
+  left: -10px;
+}
+.shelf__arrow--next {
+  right: -10px;
 }
 .book-grid {
   display: grid;
@@ -330,6 +390,36 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.library .book-list__cols {
+  display: grid;
+  grid-template-columns: var(--list-cols);
+  column-gap: 24px;
+  align-items: center;
+}
+.book-list__header {
+  display: flex;
+  /* El borde de 1px de las filas, para que la cabecera cuadre con sus celdas. */
+  padding-inline: 1px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.book-list__header .book-list__cols {
+  flex: 1;
+  padding: 0 10px;
+  min-width: 0;
+}
+.book-list__cover-gap {
+  flex: 0 0 var(--list-cover);
+}
+.book-list__actions-gap {
+  flex: 0 0 var(--list-actions);
 }
 .book-card {
   position: relative;
@@ -360,8 +450,12 @@ textarea {
   overflow: hidden;
 }
 .book-card--list .book-card__cover {
-  width: 44px;
-  flex: 0 0 44px;
+  width: var(--list-cover);
+  flex: 0 0 var(--list-cover);
+  min-width: 0;
+}
+.book-card--list .book-card__initials {
+  font-size: 20px;
 }
 .book-card__cover img {
   width: 100%;
@@ -382,9 +476,8 @@ textarea {
   flex: 1;
 }
 .book-card--list .book-card__info {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  padding: 8px 10px;
 }
 .book-card__title {
   font-weight: 600;
@@ -394,9 +487,6 @@ textarea {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.book-card--list .book-card__title {
-  flex: 2;
-}
 .book-card__author {
   color: var(--muted);
   font-size: 12px;
@@ -405,7 +495,18 @@ textarea {
   text-overflow: ellipsis;
 }
 .book-card--list .book-card__author {
-  flex: 1;
+  font-size: 13px;
+}
+.book-card__date,
+.book-card__source {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.book-card__pct {
+  min-width: 34px;
+  text-align: right;
 }
 .book-card__progress {
   display: flex;
@@ -436,13 +537,19 @@ textarea {
 .book-card--grid .book-card__actions .icon-btn {
   background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
+/* Ancho fijo y alineado a la izquierda: la estrella no se mueve aunque no haya papelera. */
 .book-card--list .book-card__actions {
   position: static;
   align-self: center;
-  padding-inline-end: 6px;
+  flex: 0 0 var(--list-actions);
+  justify-content: flex-start;
 }
 .book-card--list {
   display: flex;
+}
+.book-card--list .book-card__open {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ─── Lector ─── */
