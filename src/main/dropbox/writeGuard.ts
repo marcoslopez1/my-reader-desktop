@@ -13,8 +13,8 @@ export class WriteGuardedClient implements DropboxClient {
     private readonly log?: SyncLog,
   ) {}
 
-  listFolder(path: string) {
-    return this.inner.listFolder(path)
+  listFolder(path: string, options?: { recursive?: boolean }) {
+    return this.inner.listFolder(path, options)
   }
   getMetadata(path: string) {
     return this.inner.getMetadata(path)

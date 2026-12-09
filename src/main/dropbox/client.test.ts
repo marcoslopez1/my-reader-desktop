@@ -104,6 +104,12 @@ describe('HttpDropboxClient', () => {
     ])
   })
 
+  it('listado recursivo', async () => {
+    const m = mockFetch(() => json({ entries: [], cursor: 'c', has_more: false }))
+    await new HttpDropboxClient({ tokens: tokens(), fetch: m.fetch }).listFolder('/Libros', { recursive: true })
+    expect(JSON.parse(m.calls[0]!.body).recursive).toBe(true)
+  })
+
   it('la raíz se envía como cadena vacía', async () => {
     const m = mockFetch(() => json({ entries: [], cursor: 'c', has_more: false }))
     await new HttpDropboxClient({ tokens: tokens(), fetch: m.fetch }).listFolder('/')

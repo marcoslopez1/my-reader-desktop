@@ -22,10 +22,13 @@ const TREE: Record<string, FolderEntry[]> = {
   '/Libros/Ensayo': [],
 }
 
+/** Todo lo que cuelga de `path`, como el listado recursivo de Dropbox (sin la propia carpeta). */
+const deepOf = (path: string): FolderEntry[] => (TREE[path] ?? []).flatMap((e) => (e.kind === 'folder' ? [e, ...deepOf(e.path)] : [e]))
+
 function setup(extra: Partial<Parameters<typeof ExploreView>[0]> = {}) {
-  const listFolder = vi.fn(async (path: string): Promise<FolderListing> => {
+  const listFolder = vi.fn(async (path: string, options?: { recursive?: boolean }): Promise<FolderListing> => {
     if (!(path in TREE)) throw new Error('La carpeta ya no existe en Dropbox')
-    return { path, entries: TREE[path]! }
+    return { path, entries: options?.recursive ? deepOf(path) : TREE[path]! }
   })
   const items: LibraryItem[] = [
     { key: 'río abajo.mobi', filename: 'Río abajo.mobi', title: 'Río abajo', author: '', categories: [], favorite: false, progress: 42, lastOpened: 1, added: null, dropboxPath: '/Libros/Río abajo.mobi' },
@@ -95,6 +98,33 @@ describe('ExploreView', () => {
     cleanup()
     setup()
     await waitFor(() => expect(screen.getByText('Libros', { selector: '[aria-current="page"]' })).toBeTruthy())
+  })
+
+  it('con «Subcarpetas», el filtro busca en todas las subcarpetas y dice dónde está cada resultado', async () => {
+    localStorage.setItem('myreader:explore-prefs', JSON.stringify({ path: '' }))
+    const p = setup()
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    fireEvent.change(screen.getByTestId('explore-filter'), { target: { value: 'faro' } })
+    expect(screen.getByTestId('explore-empty').textContent).toContain('faro')
+    expect(p.listFolder).not.toHaveBeenCalledWith('', { recursive: true })
+
+    fireEvent.click(screen.getByLabelText(/Subcarpetas/))
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    expect(p.listFolder).toHaveBeenCalledWith('', { recursive: true })
+    expect(rows()[0]).toContain('El faro.epub')
+    expect(screen.getByTestId('file-row-where').textContent).toBe('en Apps › Books')
+    fireEvent.click(screen.getAllByTestId('file-row')[0]!)
+    expect(p.onOpen).toHaveBeenCalledWith(expect.objectContaining({ path: '/Apps/Books/El faro.epub' }))
+
+    // Lo que cuelga de una carpeta oculta, solo con «Ocultos».
+    fireEvent.change(screen.getByTestId('explore-filter'), { target: { value: 'moon' } })
+    expect(screen.getByTestId('explore-empty').textContent).toContain('subcarpetas')
+    fireEvent.click(screen.getByLabelText(/Ocultos/))
+    expect(rows()[0]).toContain('.Moon+')
+
+    // Sin texto en el filtro, se ve la carpeta normal.
+    fireEvent.change(screen.getByTestId('explore-filter'), { target: { value: '' } })
+    expect(rows().map((r) => r.replace(/[^\w ]/g, '').trim())).toEqual(['Apps', 'Libros'])
   })
 
   it('carpeta vacía y errores con acciones', async () => {

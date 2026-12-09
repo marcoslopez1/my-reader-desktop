@@ -62,11 +62,12 @@ export function registerIpc(): void {
     if (!isBookPath(path)) throw new Error('Ruta de libro no válida')
     return readBook(path)
   })
-  ipcMain.handle('dropbox:listFolder', async (_e, path: unknown): Promise<FolderListing> => {
+  ipcMain.handle('dropbox:listFolder', async (_e, path: unknown, options: unknown): Promise<FolderListing> => {
     if (typeof path !== 'string' || (path !== '' && !path.startsWith('/'))) throw new Error('Ruta de carpeta no válida')
+    const recursive = typeof options === 'object' && options !== null && (options as { recursive?: unknown }).recursive === true
     const s = await get()
     if (!(await s.auth.isSignedIn())) throw new Error('Conecta tu cuenta de Dropbox para explorar sus carpetas')
-    return s.library.browse(path)
+    return s.library.browse(path, recursive)
   })
   ipcMain.handle('annotations:listAll', async (): Promise<BookAnnotations[]> => {
     const s = await get()

@@ -1357,6 +1357,17 @@ mark {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.file-row__title,
+.file-row__where {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-row__where {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
 .file-row--folder .file-row__name {
   font-weight: 600;
 }

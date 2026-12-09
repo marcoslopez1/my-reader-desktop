@@ -339,14 +339,18 @@ export class LibraryService {
   /**
    * Contenido de cualquier carpeta de Dropbox (pestaña "Explorar"): carpetas primero y después
    * ficheros, por nombre. Los libros se marcan como `book`. Lanza si la carpeta no existe.
+   * Con `recursive`, también todo lo que hay en sus subcarpetas (para filtrar en todas ellas).
    */
-  async browse(path: string): Promise<FolderListing> {
+  async browse(path: string, recursive = false): Promise<FolderListing> {
     const folder = path === '/' ? '' : path.replace(/\/+$/, '')
-    return this.log.track('dropbox:browse', folder || '/', async () => {
-      const entries = await this.client.listFolder(folder)
+    const op = recursive ? 'dropbox:browseAll' : 'dropbox:browse'
+    return this.log.track(op, folder || '/', async () => {
+      const entries = await this.client.listFolder(folder, { recursive })
       if (!entries) throw new DropboxError(`La carpeta ya no existe en Dropbox: ${folder || '/'}`)
+      const self = folder.toLowerCase()
       const out: FolderEntry[] = []
       for (const e of entries) {
+        if (e.pathLower === self) continue // en recursivo, Dropbox incluye la propia carpeta
         if (e.tag === 'folder') out.push({ name: e.name, path: e.pathDisplay, kind: 'folder' })
         else if (e.tag === 'file') {
           const ext = e.name.includes('.') ? e.name.slice(e.name.lastIndexOf('.') + 1).toLowerCase() : ''

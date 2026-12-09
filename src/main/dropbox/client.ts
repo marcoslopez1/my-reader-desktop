@@ -62,8 +62,11 @@ export interface UploadOptions {
 
 /** Operaciones de Dropbox que usa la app. Lo implementan `HttpDropboxClient` y `FakeDropboxClient`. */
 export interface DropboxClient {
-  /** Lista una carpeta (no recursivo, con paginación). `null` si no existe. */
-  listFolder(path: string): Promise<DropboxEntry[] | null>
+  /**
+   * Lista una carpeta (con paginación). `null` si no existe. Con `recursive`, también todo lo que
+   * hay dentro de sus subcarpetas (Dropbox incluye además la propia carpeta).
+   */
+  listFolder(path: string, options?: { recursive?: boolean }): Promise<DropboxEntry[] | null>
   /** `null` si no existe. */
   getMetadata(path: string): Promise<DropboxEntry | null>
   /** `null` si no existe. */
@@ -177,12 +180,12 @@ export class HttpDropboxClient implements DropboxClient {
     this.contentBase = options.contentBase ?? 'https://content.dropboxapi.com/2'
   }
 
-  async listFolder(path: string): Promise<DropboxEntry[] | null> {
+  async listFolder(path: string, options: { recursive?: boolean } = {}): Promise<DropboxEntry[] | null> {
     let page: { entries: RawMetadata[]; cursor: string; has_more: boolean }
     try {
       page = await this.rpc('/files/list_folder', {
         path: normalizePath(path),
-        recursive: false,
+        recursive: options.recursive ?? false,
         include_deleted: false,
       })
     } catch (err) {

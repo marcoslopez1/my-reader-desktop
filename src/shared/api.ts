@@ -117,7 +117,8 @@ export interface Api {
   }
   dropbox: {
     /** Contenido de una carpeta de Dropbox (`''` = raíz): carpetas primero, luego por nombre. */
-    listFolder(path: string): Promise<FolderListing>
+    /** Con `recursive`, también todo lo que hay dentro de sus subcarpetas. */
+    listFolder(path: string, options?: { recursive?: boolean }): Promise<FolderListing>
   }
   annotations: {
     /**

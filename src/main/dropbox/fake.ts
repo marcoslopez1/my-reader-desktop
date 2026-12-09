@@ -115,16 +115,19 @@ export class FakeDropboxClient implements DropboxClient {
 
   // ── DropboxClient ──
 
-  async listFolder(path: string): Promise<DropboxEntry[] | null> {
+  async listFolder(path: string, options: { recursive?: boolean } = {}): Promise<DropboxEntry[] | null> {
     this.record('listFolder', path)
     const key = lower(path)
     if (!this.folders.has(key)) return null
+    // Como Dropbox: en recursivo, todo lo que cuelga de la carpeta, y la propia carpeta (salvo la raíz).
+    const inside = (k: string) => (options.recursive ? key === '' || k.startsWith(key + '/') : parentOf(k) === key)
     const out: DropboxEntry[] = []
+    if (options.recursive && key !== '') out.push(this.folderMeta(key, this.folders.get(key)!))
     for (const [k, display] of this.folders) {
-      if (k !== '' && k !== key && parentOf(k) === key) out.push(this.folderMeta(k, display))
+      if (k !== '' && k !== key && inside(k)) out.push(this.folderMeta(k, display))
     }
     for (const [k, f] of this.files) {
-      if (parentOf(k) === key) out.push(this.meta(k, f))
+      if (inside(k)) out.push(this.meta(k, f))
     }
     return out
   }

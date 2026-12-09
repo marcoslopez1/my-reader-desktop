@@ -14,7 +14,7 @@ const api: Api = {
     openPath: (path) => ipcRenderer.invoke('library:openPath', path),
   },
   dropbox: {
-    listFolder: (path) => ipcRenderer.invoke('dropbox:listFolder', path),
+    listFolder: (path, options) => ipcRenderer.invoke('dropbox:listFolder', path, options),
   },
   annotations: {
     listAll: () => ipcRenderer.invoke('annotations:listAll'),
