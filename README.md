@@ -21,6 +21,18 @@ Descarga el último ejecutable desde la pestaña **[Releases](https://github.com
 Los ejecutables no están firmados, así que la primera vez Windows SmartScreen puede avisar:
 pulsa «Más información» → «Ejecutar de todas formas».
 
+### Abrir desde el código del repositorio
+
+Para usar siempre la última versión del código sin generar ejecutables (requiere Node.js):
+
+- Doble clic en **`Open My Reader.vbs`**, en la raíz del repositorio. Arranca `npm run dev` sin
+  mostrar la consola. Si faltan dependencias o `package-lock.json` cambió (por ejemplo, tras un
+  `git pull`), ejecuta antes `npm install`. La salida queda en `launcher.log`, y si la app no
+  arranca aparece un aviso con esa ruta.
+- Doble clic en **`scripts/crear-acceso-directo.vbs`** (una vez) crea en el escritorio un acceso
+  directo «My Reader», con el icono de la app, que hace lo mismo.
+- Para ver la consola mientras corre, abre `scripts/abrir-my-reader.cmd`.
+
 ## Estado
 
 En desarrollo. Plan y fases en [docs/plan.md](docs/plan.md); formato de sincronización en
